@@ -60,11 +60,11 @@ return {put:function(buf){return run(function(st){st.put(buf,'zip');});},take:fu
 <p id="nosave" class="note bad" role="status" hidden></p>
 <section class="card"><h2>1. Your forms</h2>
 <div id="dz">
-<p class="dzt"><span class="drag">Drag the file here</span><span class="tap">Load the file your adviser sent you</span></p>
+<p class="dzt"><span class="drag">Drag the forms here: one file or many</span><span class="tap">Load the forms: one file or many</span></p>
 <p class="muted drag" style="margin:2px 0 8px">or</p>
-<span class="pickw"><input type="file" id="files" multiple accept=".zip,.pdf,application/zip,application/pdf,application/x-zip-compressed"><label for="files" class="pick">Choose the file</label></span>
+<span class="pickw"><input type="file" id="files" multiple accept=".zip,.pdf,application/zip,application/pdf,application/x-zip-compressed"><label for="files" class="pick">Choose files</label></span>
 <p class="muted pickalt">Nothing happens, or your file is greyed out? <span class="pickw"><input type="file" id="files2" multiple><label for="files2" class="lnk">Try this button instead</label></span>. If that does nothing either, this page is open inside another app: open the link in Safari or Chrome.</p>
-<p id="dzs" class="muted" role="status">If your adviser sent you a link, your forms open by themselves. If you were sent a file, load it here.</p>
+<p id="dzs" class="muted" role="status">If your adviser sent you a link, your forms open by themselves. If you were sent files, load them here: several zip or PDF files can go in at once, and more can be added afterwards.</p>
 </div></section>
 <section class="card"><h2>2. Read and sign</h2>
 <p class="muted">Your forms open on this screen. Read them, then press “Sign all” to sign every box in one go, or tap the orange boxes one by one. You draw your signature once.</p>
@@ -242,7 +242,7 @@ async function addFiles(list){
   const names=l=>l.slice(0,3).map(n=>'“'+n+'”').join(', ')+(l.length>3?' and '+(l.length-3)+' more':''),extra=(broken.length?' Could not be opened: '+names(broken)+'.':'')+(skipped.length?' Left out, not a zip or PDF: '+names(skipped)+'.':'');
   if(todo.length)say(todo.length+' forms loaded'+(before?', '+S.files.length+' in the list now':'')+'. Drop another file to add more.'+extra,false);
   else if(broken.length||skipped.length)say('Nothing was loaded.'+extra+' Use the zip file you were sent, or PDF files.',true);
-  else say(S.files.length?'Nothing new: those forms are already in the list.':'Nothing was loaded: no PDF forms were found inside.',!S.files.length);
+  else say(S.files.length?'Nothing new: those forms are already in the list.':'Nothing was loaded: no PDF forms were found inside.',!S.files.length);if(R.open&&todo.length){const g0=R.G[R.cur],k0=g0?g0.client+'|'+g0.policy:'';closeReader();openReader(Math.max(0,groups().findIndex(g=>g.client+'|'+g.policy===k0)));window.__rebuilt=(window.__rebuilt||0)+1;}
   draw();
   if(S.files.some(f=>f.state==='ready')&&!R.open)openReader(0);
   window.__loaded=(window.__loaded||0)+1;

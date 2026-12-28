@@ -48,11 +48,11 @@ return {put:function(buf){return run(function(st){st.put(buf,'zip');});},take:fu
 <p id="nosave" class="note bad" role="status" hidden></p>
 <section class="card"><h2>1. Load the forms</h2>
 <div id="dz">
-<p class="dzt"><span class="drag">Drag the zip file here</span><span class="tap">Load the zip file you were sent</span></p>
+<p class="dzt"><span class="drag">Drag the forms here: one file or many</span><span class="tap">Load the forms you were sent: one file or many</span></p>
 <p class="muted drag" style="margin:2px 0 8px">or</p>
-<span class="pickw"><input type="file" id="files" multiple accept=".zip,.pdf,application/zip,application/pdf,application/x-zip-compressed"><label for="files" class="pick">Choose the file</label></span>
+<span class="pickw"><input type="file" id="files" multiple accept=".zip,.pdf,application/zip,application/pdf,application/x-zip-compressed"><label for="files" class="pick">Choose files</label></span>
 <p class="muted pickalt">Nothing happens, or your file is greyed out? <span class="pickw"><input type="file" id="files2" multiple><label for="files2" class="lnk">Try this button instead</label></span>. If that does nothing either, this page is open inside another app: open the link in Safari or Chrome.</p>
-<p id="dzs" class="muted" role="status">One zip file holding all the forms is best. PDF files, or a folder of them, work too. Every form inside is listed below.</p>
+<p id="dzs" class="muted" role="status">One zip file holding all the forms is best. Several zip files, PDF files, or a folder of them work too, all at once, and you can add more afterwards. Every form inside is listed below.</p>
 </div></section>
 <section class="card"><h2>2. Read and tick what you approve</h2>
 <p class="muted">Press “Read the forms” to go through every form on this page, one client after another, and tick each policy as you finish reading it. You can also tick here: the box in the heading clears all, then untick any you do not clear. Unticked policies are left unsigned.</p>
@@ -201,7 +201,7 @@ async function addFiles(list){
   const names=l=>l.slice(0,3).map(n=>'“'+n+'”').join(', ')+(l.length>3?' and '+(l.length-3)+' more':''),extra=(broken.length?' Could not be opened: '+names(broken)+'.':'')+(skipped.length?' Left out, not a zip or PDF: '+names(skipped)+'.':'');
   if(todo.length)say(todo.length+' forms loaded'+(before?', '+S.files.length+' in the list now':'')+'. Drop another file to add more.'+extra,false);
   else if(broken.length||skipped.length)say('Nothing was loaded.'+extra+' Use the zip file you were sent, or PDF files.',true);
-  else say(S.files.length?'Nothing new: those forms are already in the list.':'Nothing was loaded: no PDF forms were found inside.',!S.files.length);
+  else say(S.files.length?'Nothing new: those forms are already in the list.':'Nothing was loaded: no PDF forms were found inside.',!S.files.length);if(R.open&&todo.length){const g0=R.G[R.cur],k0=g0?g0.client+'|'+g0.policy:'';closeReader();openReader(Math.max(0,groups().findIndex(g=>g.client+'|'+g.policy===k0)));window.__rebuilt=(window.__rebuilt||0)+1;}
   window.__loaded=(window.__loaded||0)+1;
   draw();
 }
