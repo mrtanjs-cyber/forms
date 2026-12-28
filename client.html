@@ -46,7 +46,7 @@ body.drop::after{content:"Drop to load the forms";position:fixed;inset:0;z-index
 #sigcount{font-size:15px}
 #opening{position:fixed;inset:0;z-index:60;background:#f4f6f9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px;text-align:center}#opening[hidden]{display:none}#opening b{font-size:22px}#opening p{margin:0;max-width:420px;font-size:16px;color:#5b6777}#opening.bad b{color:#a61b1b}
 html.linked #dz .dzt,html.linked #dz .drag,html.linked #dz .pick,html.linked #dz .pickw,html.linked #dz .pickalt{display:none}
-#padw{position:fixed;inset:0;z-index:40;background:rgba(22,32,46,.55);display:flex;align-items:flex-end;justify-content:center}#padw[hidden]{display:none}#keepl[hidden],#padmsg[hidden],#padwho[hidden]{display:none!important}#padwho{margin:6px 0 8px;font-weight:600}
+#padw{position:fixed;inset:0;z-index:40;background:rgba(22,32,46,.55);display:flex;align-items:flex-end;justify-content:center}#padw[hidden]{display:none}#keepl[hidden],#padmsg[hidden],#padwho[hidden],#askbox[hidden]{display:none!important}#askbox{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:10px 0 4px}#askq{font-weight:600;margin:0 0 4px}#askn{font-size:14px;margin:4px 0 0}#padwho{margin:6px 0 8px;font-weight:600}
 .padc{background:#fff;width:100%;max-width:580px;border-radius:14px 14px 0 0;padding:14px 14px 18px;max-height:100%;overflow:auto}.padc h2{margin:0 0 2px}
 @media (min-width:700px){#padw{align-items:center}.padc{border-radius:14px}}
 </style></head><body><script>window.TOGETHER=/^#together/.test(location.hash);window.CHAIN3=/^#together3/.test(location.hash);
@@ -82,6 +82,7 @@ return {put:function(buf){return run(function(st){st.put(buf,'zip');});},take:fu
 <p><button type="button" class="alt sm" id="clear">Clear</button> <span class="pickw"><input type="file" id="padpic" accept="image/*"><label for="padpic" class="lnk">Use a picture of my signature</label></span></p>
 <p id="padmsg" class="muted" role="status" hidden></p>
 <label class="in" id="keepl" hidden style="margin-top:8px"><input type="checkbox" id="keep"> <span>Remember my signature on this device, so next time I only tick and press. “Clear” removes it.</span></label>
+<div id="askbox" hidden><p id="askq"></p><label class="in"><input type="radio" name="askr" value="yes"> <span>Yes</span></label><label class="in"><input type="radio" name="askr" value="no"> <span>No</span></label><p id="askn" class="muted"></p></div>
 <label class="in" style="margin-top:8px"><input type="checkbox" id="read"> <span id="readt">I am the policyholder named on these forms, and this is my own signature.</span></label>
 <p style="margin-top:14px"><button type="button" id="padall" disabled>Sign all places</button></p>
 <p><button type="button" class="alt" id="padok" disabled>This place only</button> <button type="button" class="alt" id="padx">Cancel</button></p>
@@ -179,7 +180,8 @@ const WHO=document.documentElement.dataset.who==='adviser'?'adviser':'client';
 // A PDF that matches no entry is refused, never guessed at.
 const FORMS=[
  {id:'iafa-0726',name:'Income Advisory fact find',pages:[18],sig:{client:[{box:'Signature10',page:13,dx:88}],adviser:[{box:'Signature11',page:14,dx:108}]}},
- {id:'income-pack-0726',name:'Income fact find and fund switch form',pages:[20,21],sig:{client:[{box:'Signature10',page:10,dx:140},{box:'Signature1',page:20,dx:136}],adviser:[{box:'Signature11',page:11,dx:84}]}}
+ {id:'income-pack-0726',name:'Income fact find and fund switch form',pages:[20,21],sig:{client:[{box:'Signature10',page:10,dx:140},{box:'Signature1',page:20,dx:136}],adviser:[{box:'Signature11',page:11,dx:84}]}},
+ {id:'hsbc-pwfs-0726',name:'HSBC Life partial withdrawal form',pages:[5],file:/HSBC Life partial withdrawal/i,sig:{client:[{box:'ClientSignature',page:5,dx:4}]},date:{client:{box:'ClientSignDate'}},ask:{client:[{id:'fp',q:'Did you seek your Financial Planner’s advice to withdraw or surrender this policy?',yes:'FPAdviceYes',no:'FPAdviceNo',ifyes:'If yes, your Financial Planner must complete section 6 of the form.'}]}}
 ];
 const T=WHO==='client'?{tick:'I have read this',end:'I have read these forms.',need:'Tick each policy after you have read it.',count:'read and ticked',title:'Client signature summary',zip:'Signed by client',boxes:'client',key:null}
  :{tick:'Checked',end:'I have checked these forms.',need:'Tick the policies you are signing.',count:'ticked',title:'Adviser signature summary',zip:'Signed by adviser',boxes:'adviser',key:window.TOGETHER?null:'advSig'};
@@ -195,7 +197,7 @@ const INCLAUDE=!!(window.claude&&window.claude.use),NOSAVE='Open the signing lin
 function noSave(){const b=$('#nosave');if(b){b.hidden=false;b.textContent='You can read the forms here, but this view cannot save the signed file. '+NOSAVE;}}
 if(INCLAUDE)DLP.then(d=>{if(!d)noSave();});
 const today=(d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear())(new Date());
-function parseName(n){const m=n.replace(/\.pdf$/i,'').match(/^(?:TEST )?(\d{6})_(IAFA_)?(.+)_(\d{8,12})$/);return m?{form:m[2]?'Income Advisory fact find':'Income pack',client:m[3].replace(/_/g,' '),policy:m[4]}:{form:'',client:n,policy:''};}
+function parseName(n){const h=n.replace(/\.pdf$/i,'').match(/^(?:TEST |DRAFT )?(.+)_HSBC Life partial withdrawal_(\d{3}-\d{7})$/);if(h)return {form:'HSBC Life partial withdrawal form',client:h[1],policy:h[2]};const m=n.replace(/\.pdf$/i,'').match(/^(?:TEST )?(\d{6})_(IAFA_)?(.+)_(\d{8,12})$/);return m?{form:m[2]?'Income Advisory fact find':'Income pack',client:m[3].replace(/_/g,' '),policy:m[4]}:{form:'',client:n,policy:''};}
 async function inspect(f,full){
   full=true;
   if(f.policy&&f.form&&!full){f.kind=/Advisory/.test(f.form)?'iafa-0726':'income-pack-0726';f.state='ready';return;}
@@ -203,6 +205,8 @@ async function inspect(f,full){
     const doc=await PDFLib.PDFDocument.load(f.bytes),n=doc.getPageCount(),F=formFor(n,f);f.pages=n;
     if(!F){f.state='skip';f.why=UNKNOWN;return;}
     f.kind=F.id;if(!f.form)f.form=F.name;
+    if(/^DRAFT /i.test(f.name)){f.state='skip';f.why='This form is a draft: it is not complete yet and cannot be signed.';return;}
+    f.asks=((F.ask&&F.ask[WHO])||[]).map(a=>({id:a.id,q:a.q,ifyes:a.ifyes||''}));f.answers=f.answers||{};
     const flds=doc.getForm().getFields(),pgs=doc.getPages();f.spots=[];
     for(const b of (F.sig[WHO]||[])){const fld=flds.find(x=>x.getName()===b.box);if(!fld)continue;const w=fld.acroField.getWidgets()[0],ref=doc.context.getObjectRef(w.dict),pg=ref?doc.findPageForAnnotationRef(ref):null,pi=pg?pgs.findIndex(p=>p.ref===pg.ref):-1;if(pi+1!==b.page)continue;
       const r=w.getRectangle(),ps=pgs[pi].getSize();f.spots.push({page:b.page,dx:b.dx||0,x:r.x,y:r.y,w:r.width,h:r.height,pw:ps.width,ph:ps.height,done:false});}
@@ -258,7 +262,7 @@ function draw(){
   $('#count').textContent=G.length&&ready.length?nc+' of '+G.filter(g=>g.files.some(f=>f.state==='ready')).length+' policies '+T.count+' ('+picked.length+' forms).':'';
   const sp=spotsAll(),nd=sp.filter(s=>s.done).length,allok=sp.length>0&&nd===sp.length;
   $('#count').textContent=sp.length?sp.length+' places to sign. '+nd+' signed.':'';
-  $('#go').disabled=S.busy||!allok||!S.sigPng;$('#padok').disabled=$('#padall').disabled=!S.sigDrawn||!$('#read').checked;$('#padall').textContent='Sign all '+(S.padFor!=null?sp.filter(x=>whoOf(x)===S.padFor):sp).length+' places';$('#rdsignall').hidden=allok||!sp.length;
+  $('#go').disabled=S.busy||!allok||!S.sigPng;$('#padok').disabled=$('#padall').disabled=!S.sigDrawn||!$('#read').checked||askPending();$('#padall').textContent='Sign all '+(S.padFor!=null?sp.filter(x=>whoOf(x)===S.padFor):sp).length+' places';$('#rdsignall').hidden=allok||!sp.length;
   $('#sigcount').textContent=sp.length?nd+' of '+sp.length+' signed':'';$('#rdnextsig').disabled=allok||!sp.length;$('#rdnextsig').textContent=allok?'All signed':'Next box';$('#rdsave').disabled=$('#go').disabled;$('#rdsave').classList.toggle('alt',$('#go').disabled);
   $('#need').textContent=!sp.length?'':allok?'All signed. Save the forms.':'Open the forms and tap each orange box to sign. '+(sp.length-nd)+' left.';
 
@@ -326,6 +330,16 @@ async function signOne(f,png){
     pg.drawImage(img,{x:r.x+dx,y:r.y+(r.height-hh)/2,width:ww,height:hh});drop(fld);n++;
   }
   if(!n)throw new Error('sig');
+  const widgetOf=name=>{const fld=form.getFields().find(x=>x.getName()===name);if(!fld)return null;const w=fld.acroField.getWidgets()[0],ref=doc.context.getObjectRef(w.dict),pg=ref?doc.findPageForAnnotationRef(ref):null;return pg?{fld,pg,r:w.getRectangle()}:null;};
+  const D=F.date&&F.date[WHO];
+  if(D){const x=widgetOf(D.box);if(x){const font=await doc.embedFont(L.StandardFonts.Helvetica),now=new Date(),p2=v=>String(v).padStart(2,'0');x.pg.drawText(p2(now.getDate())+'/'+p2(now.getMonth()+1)+'/'+now.getFullYear(),{x:x.r.x+4,y:x.r.y+(x.r.height-10)/2+1.5,size:10,font});drop(x.fld);}}
+  for(const a of ((F.ask&&F.ask[WHO])||[])){
+    const ans=f.answers&&f.answers[a.id];if(ans!=='yes'&&ans!=='no')throw new Error('answer');
+    const x=widgetOf(a[ans]);if(!x)throw new Error('answer');
+    const r=x.r,sz=Math.min(r.width,r.height),cx0=r.x+r.width/2,cy0=r.y+r.height/2,th=Math.max(1.1,sz*.12);
+    x.pg.drawLine({start:{x:cx0-sz*.30,y:cy0-sz*.02},end:{x:cx0-sz*.08,y:cy0-sz*.26},thickness:th});x.pg.drawLine({start:{x:cx0-sz*.08,y:cy0-sz*.26},end:{x:cx0+sz*.34,y:cy0+sz*.28},thickness:th});
+    for(const nm of [a.yes,a.no]){const y=form.getFields().find(q=>q.getName()===nm);if(y)drop(y);}
+  }
   for(const pg of pages){const an=pg.node.Annots();if(!an)continue;for(let i=an.size()-1;i>=0;i--){const it=an.get(i);if(it instanceof L.PDFRef&&doc.context.lookup(it)===undefined)an.remove(i);}}
   return await doc.save({updateFieldAppearances:false});
 }
@@ -538,6 +552,15 @@ function addSpots(el){
     el.appendChild(b);});
 }
 function refreshSpots(){R.pg.forEach(addSpots);}
+// A form can carry a question only the signer may answer (for example whether they sought their planner's advice). It is asked in the signature pad.
+const askFiles=w=>S.files.filter(f=>f.state==='ready'&&(f.client||'')===w&&f.asks&&f.asks.length);
+function showAsk(w){
+  const fs=askFiles(w),box=$('#askbox');box.hidden=!fs.length;if(!fs.length)return;
+  const a=fs[0].asks[0],cur=fs[0].answers[a.id]||'';box.dataset.id=a.id;$('#askq').textContent=a.q;$('#askn').textContent=a.ifyes;
+  document.querySelectorAll('input[name=askr]').forEach(r=>{r.checked=r.value===cur;});
+}
+function askPending(){const box=$('#askbox');return !box.hidden&&![...document.querySelectorAll('input[name=askr]')].some(r=>r.checked);}
+document.querySelectorAll('input[name=askr]').forEach(r=>r.addEventListener('change',()=>{if(!r.checked)return;const id=$('#askbox').dataset.id;askFiles(S.padFor||'').forEach(f=>{f.answers[id]=r.value;});draw();}));
 // EACH PERSON SIGNS ONLY THEIR OWN FORMS. One signature is held per name; a family signs one after another on the same device.
 S.sigs={};S.urls={};S.padFor=null;
 const whoOf=s=>S.files[s.fi].client||'';
@@ -553,6 +576,7 @@ function openPad(w){
   $('#padh').textContent=w?w+': your signature':'Your signature';
   $('#readt').textContent='I am '+(w?w+', ':'')+'the policyholder named on these forms, and this is my own signature.';
   $('#padwho').hidden=!many;$('#padwho').textContent=many?'Hand the device to '+w+'. Only '+w+' signs here, for '+w+'’s own forms.':'';
+  showAsk(w);
   $('#padw').hidden=false;try{$('#rd').inert=true;}catch(e){}draw();
 }
 function closePad(){$('#padw').hidden=true;try{$('#rd').inert=false;}catch(e){}S.pending=null;}

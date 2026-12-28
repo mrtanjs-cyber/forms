@@ -161,7 +161,8 @@ const WHO=document.documentElement.dataset.who==='adviser'?'adviser':'client';
 // A PDF that matches no entry is refused, never guessed at.
 const FORMS=[
  {id:'iafa-0726',name:'Income Advisory fact find',pages:[18],sig:{client:[{box:'Signature10',page:13,dx:88}],adviser:[{box:'Signature11',page:14,dx:108}]}},
- {id:'income-pack-0726',name:'Income fact find and fund switch form',pages:[20,21],sig:{client:[{box:'Signature10',page:10,dx:140},{box:'Signature1',page:20,dx:136}],adviser:[{box:'Signature11',page:11,dx:84}]}}
+ {id:'income-pack-0726',name:'Income fact find and fund switch form',pages:[20,21],sig:{client:[{box:'Signature10',page:10,dx:140},{box:'Signature1',page:20,dx:136}],adviser:[{box:'Signature11',page:11,dx:84}]}},
+ {id:'hsbc-pwfs-0726',name:'HSBC Life partial withdrawal form',pages:[5],file:/HSBC Life partial withdrawal/i,sig:{client:[{box:'ClientSignature',page:5,dx:4}]},date:{client:{box:'ClientSignDate'}},ask:{client:[{id:'fp',q:'Did you seek your Financial Planner’s advice to withdraw or surrender this policy?',yes:'FPAdviceYes',no:'FPAdviceNo',ifyes:'If yes, your Financial Planner must complete section 6 of the form.'}]}}
 ];
 const T=WHO==='client'?{tick:'I have read this',end:'I have read these forms.',need:'Tick each policy after you have read it.',count:'read and ticked',title:'Client signature summary',zip:'Signed by client',boxes:'client',key:null}
  :{tick:'Checked',end:'I have checked these forms.',need:'Tick the policies you are signing.',count:'ticked',title:'Adviser signature summary',zip:'Signed by adviser',boxes:'adviser',key:window.TOGETHER?null:'advSig'};
@@ -177,13 +178,15 @@ const INCLAUDE=!!(window.claude&&window.claude.use),NOSAVE='Open the signing lin
 function noSave(){const b=$('#nosave');if(b){b.hidden=false;b.textContent='You can read the forms here, but this view cannot save the signed file. '+NOSAVE;}}
 if(INCLAUDE)DLP.then(d=>{if(!d)noSave();});
 const today=(d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear())(new Date());
-function parseName(n){const m=n.replace(/\.pdf$/i,'').match(/^(?:TEST )?(\d{6})_(IAFA_)?(.+)_(\d{8,12})$/);return m?{form:m[2]?'Income Advisory fact find':'Income pack',client:m[3].replace(/_/g,' '),policy:m[4]}:{form:'',client:n,policy:''};}
+function parseName(n){const h=n.replace(/\.pdf$/i,'').match(/^(?:TEST |DRAFT )?(.+)_HSBC Life partial withdrawal_(\d{3}-\d{7})$/);if(h)return {form:'HSBC Life partial withdrawal form',client:h[1],policy:h[2]};const m=n.replace(/\.pdf$/i,'').match(/^(?:TEST )?(\d{6})_(IAFA_)?(.+)_(\d{8,12})$/);return m?{form:m[2]?'Income Advisory fact find':'Income pack',client:m[3].replace(/_/g,' '),policy:m[4]}:{form:'',client:n,policy:''};}
 async function inspect(f,full){
   if(f.policy&&f.form&&!full){f.kind=/Advisory/.test(f.form)?'iafa-0726':'income-pack-0726';f.state='ready';return;}
   try{
     const doc=await PDFLib.PDFDocument.load(f.bytes),n=doc.getPageCount(),F=formFor(n,f);f.pages=n;
     if(!F){f.state='skip';f.why=UNKNOWN;return;}
     f.kind=F.id;if(!f.form)f.form=F.name;
+    if(/^DRAFT /i.test(f.name)){f.state='skip';f.why='This form is a draft: it is not complete yet and cannot be signed.';return;}
+    f.asks=((F.ask&&F.ask[WHO])||[]).map(a=>({id:a.id,q:a.q,ifyes:a.ifyes||''}));f.answers=f.answers||{};
     const names=doc.getForm().getFields().map(x=>x.getName());
     if(!(F.sig[WHO]||[]).some(b=>names.includes(b.box))){f.state='skip';f.why=ALREADY;return;}
     f.state='ready';
@@ -301,6 +304,16 @@ async function signOne(f,png){
     pg.drawImage(img,{x:r.x+dx,y:r.y+(r.height-hh)/2,width:ww,height:hh});drop(fld);n++;
   }
   if(!n)throw new Error('sig');
+  const widgetOf=name=>{const fld=form.getFields().find(x=>x.getName()===name);if(!fld)return null;const w=fld.acroField.getWidgets()[0],ref=doc.context.getObjectRef(w.dict),pg=ref?doc.findPageForAnnotationRef(ref):null;return pg?{fld,pg,r:w.getRectangle()}:null;};
+  const D=F.date&&F.date[WHO];
+  if(D){const x=widgetOf(D.box);if(x){const font=await doc.embedFont(L.StandardFonts.Helvetica),now=new Date(),p2=v=>String(v).padStart(2,'0');x.pg.drawText(p2(now.getDate())+'/'+p2(now.getMonth()+1)+'/'+now.getFullYear(),{x:x.r.x+4,y:x.r.y+(x.r.height-10)/2+1.5,size:10,font});drop(x.fld);}}
+  for(const a of ((F.ask&&F.ask[WHO])||[])){
+    const ans=f.answers&&f.answers[a.id];if(ans!=='yes'&&ans!=='no')throw new Error('answer');
+    const x=widgetOf(a[ans]);if(!x)throw new Error('answer');
+    const r=x.r,sz=Math.min(r.width,r.height),cx0=r.x+r.width/2,cy0=r.y+r.height/2,th=Math.max(1.1,sz*.12);
+    x.pg.drawLine({start:{x:cx0-sz*.30,y:cy0-sz*.02},end:{x:cx0-sz*.08,y:cy0-sz*.26},thickness:th});x.pg.drawLine({start:{x:cx0-sz*.08,y:cy0-sz*.26},end:{x:cx0+sz*.34,y:cy0+sz*.28},thickness:th});
+    for(const nm of [a.yes,a.no]){const y=form.getFields().find(q=>q.getName()===nm);if(y)drop(y);}
+  }
   for(const pg of pages){const an=pg.node.Annots();if(!an)continue;for(let i=an.size()-1;i>=0;i--){const it=an.get(i);if(it instanceof L.PDFRef&&doc.context.lookup(it)===undefined)an.remove(i);}}
   return await doc.save({updateFieldAppearances:false});
 }
