@@ -36,7 +36,12 @@ body.rdopen{overflow:hidden}#rd{position:fixed;inset:0;z-index:20;background:#e3
 .pg canvas{width:100%;height:100%;display:block}
 .pend{background:#fff;border-top:1px solid var(--line);border-bottom:10px solid #b9c2cd;padding-bottom:16px}.pend p{margin:8px 0 0}.pend .endt{margin-top:0}.pend label.tk{display:flex;margin-top:10px;font-size:16px}
 body.drop::after{content:"Drop to load the forms";position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;background:rgba(230,240,251,.94);border:4px dashed var(--accent);color:var(--accent);font-size:24px;font-weight:700;pointer-events:none}:focus-visible{outline:3px solid #f5a524;outline-offset:2px}
-</style></head><body><main>
+.in[hidden]{display:none!important}
+</style></head><body><script>window.TOGETHER=/^#together/.test(location.hash);
+// forms passed from the adviser's step to the supervisor's step stay on this device, in this browser, and are removed as soon as they are taken
+window.HAND=(function(){function db(){return new Promise(function(res,rej){var o=indexedDB.open('fsHandover',1);o.onupgradeneeded=function(){o.result.createObjectStore('k');};o.onerror=function(){rej(o.error);};o.onsuccess=function(){res(o.result);};});}
+function run(fn){return db().then(function(d){return new Promise(function(res,rej){var tx=d.transaction('k','readwrite'),out=fn(tx.objectStore('k'));tx.oncomplete=function(){d.close();res(out&&out.result);};tx.onerror=tx.onabort=function(){d.close();rej(tx.error);};});});}
+return {put:function(buf){return run(function(st){st.put(buf,'zip');});},take:function(){return run(function(st){var r=st.get('zip');st.delete('zip');return r;});},clear:function(){return run(function(st){st.delete('zip');});}};})();</script><main>
 <h1>Adviser signature</h1>
 <p class="muted">Everything happens on this phone or computer. This page does not send your forms anywhere.</p>
 <p id="jsoff" class="note bad">This page is not running. It was probably opened in a preview (inside WhatsApp, a mail app or a file viewer). Open the link in Chrome or Safari instead. If you can read this, choosing a file below will do nothing.</p>
@@ -159,7 +164,7 @@ const FORMS=[
  {id:'income-pack-0726',name:'Income fact find and fund switch form',pages:[20,21],sig:{client:[{box:'Signature10',page:10,dx:140},{box:'Signature1',page:20,dx:136}],adviser:[{box:'Signature11',page:11,dx:84}]}}
 ];
 const T=WHO==='client'?{tick:'I have read this',end:'I have read these forms.',need:'Tick each policy after you have read it.',count:'read and ticked',title:'Client signature summary',zip:'Signed by client',boxes:'client',key:null}
- :{tick:'Checked',end:'I have checked these forms.',need:'Tick the policies you are signing.',count:'ticked',title:'Adviser signature summary',zip:'Signed by adviser',boxes:'adviser',key:'advSig'};
+ :{tick:'Checked',end:'I have checked these forms.',need:'Tick the policies you are signing.',count:'ticked',title:'Adviser signature summary',zip:'Signed by adviser',boxes:'adviser',key:window.TOGETHER?null:'advSig'};
 const ALREADY='No empty '+T.boxes+' signature box was found. It may already be signed.',UNKNOWN='This page has not been set up for this form yet. Tell '+(WHO==='client'?'your adviser':'Claude')+'.';
 const formFor=(n,f)=>FORMS.find(F=>F.pages.includes(n)&&(!F.file||F.file.test(f.name)));
 
@@ -314,6 +319,8 @@ async function go(){
     zip.file('Signature summary.txt',[T.title,'Signed on this device: '+stamp+' (the device’s own clock)','','SIGNED: '+sg.length+' policies ('+out.length+' forms)'].concat(sg.map(g=>'  '+g.client+'  |  policy '+g.policy+'  |  '+g.files.filter(f=>out.some(o=>o.f===f)).map(f=>f.form||f.name).join(', ')),['','The signature was drawn on the signing page and placed in the '+T.boxes+'’s signature boxes. Nothing else on the forms was changed.','']).join('\r\n'));
     $('#msg').textContent='Putting the signed forms into one file…';await new Promise(r=>setTimeout(r,0));
     const blob=await zip.generateAsync({type:'blob',compression:'STORE',streamFiles:true}),fname=(T.zip+(WHO==='client'&&who.length===1?' '+who[0]:'')+' '+p2(now.getDate())+p2(now.getMonth()+1)+String(now.getFullYear()).slice(2)+'.zip').replace(/[^\w .-]/g,'');
+    // two-person mode: the adviser's signed forms go straight to the supervisor's step on this device, with no file in between
+    if(WHO==='adviser'&&window.TOGETHER){try{$('#msg').textContent='Passing the forms to the supervisor…';await window.HAND.put(await new Response(blob).arrayBuffer());window.__handed=1;location.href='supervisor.html#together';return;}catch(e){window.__handfail=String(e&&e.message||e);const tn=$('#tgnote');if(tn){tn.className='note bad';tn.textContent='The forms could not be passed over in this browser. They are saved as a file instead: open the start page, choose the supervisor, and load that file.';}}}
     // Inside Claude a page may save a file only through Claude's own save dialog. Some viewers are not given it; then nothing can be saved from this view.
     const dl=await Promise.race([DLP,new Promise(r=>setTimeout(()=>r(null),INCLAUDE?8000:50))]);let saved=false;
     if(dl){try{await dl.save({filename:fname,data:blob});saved=true;}catch(e){S.busy=false;draw();$('#msg').className='note bad';$('#msg').textContent=e&&e.code==='declined'?'Nothing was saved: the save was declined. Press the button again to save.':'Nothing was saved: this view is not allowed to save the file. '+NOSAVE;return;}}
@@ -497,4 +504,16 @@ window.__R=R;
 window.__add=addFiles;draw();
 })();
 </script>
+<script>(function(){
+var who=document.documentElement.dataset.who;
+if(!window.TOGETHER){try{window.HAND.clear().catch(function(){});}catch(e){}return;}
+if(who==='client')return;
+var sup=!who,main=document.querySelector('main'),h=main&&main.querySelector('h1');if(!h)return;
+var b=document.createElement('p');b.className='note';b.id='tgnote';b.setAttribute('role','status');
+b.textContent=sup?'Step 2 of 2: the supervisor. The adviser has signed these forms. Now the supervisor reads them, ticks the policies cleared, and signs with their own hand. Signatures are not remembered in this two-person mode.':'Step 1 of 2: the adviser. Load the forms, tick them, and sign your own part. The forms then pass straight to the supervisor on this same device. Signatures are not remembered in this two-person mode.';
+h.parentNode.insertBefore(b,h.nextSibling);
+var k=document.getElementById('keep');if(k){k.checked=false;var l=k.closest('label');if(l)l.hidden=true;}
+if(!sup){var g=document.getElementById('go');if(g)g.textContent='Sign and pass to the supervisor';return;}
+window.HAND.take().then(function(buf){if(!buf){b.className='note bad';b.textContent='No forms were passed over. Go back to the start page and begin again, or load the adviser-signed file below.';return;}window.__took=1;return window.__add([new File([buf],'Signed by adviser.zip',{type:'application/zip'})]);}).catch(function(){b.className='note bad';b.textContent='The forms could not be passed over in this browser. Load the adviser-signed file below instead.';});
+})();</script>
 </body></html>
