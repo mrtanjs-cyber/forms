@@ -270,7 +270,33 @@ cv.addEventListener('pointermove',e=>{if(!down)return;const p=pos(e);cx.lineWidt
 $('#clear').addEventListener('click',()=>{clearPad();try{if(T.key)localStorage.removeItem(T.key);}catch(e){}});
 // a signature saved on this device, by the supervisor's own choice, is put back in the box so signing is tick and press
 try{const saved=T.key&&localStorage.getItem(T.key);if(saved){const im=new Image();im.onload=()=>{cx.drawImage(im,0,0,cv.width,cv.height);S.sigDrawn=true;if($('#keep'))$('#keep').checked=true;draw();};im.src=saved;}}catch(e){}
-
+// a photo or scan of the signer's own signature: the paper is made see-through, the signature is cut out and fitted to the box
+function useSigImage(f){
+  const img=new Image(),url=URL.createObjectURL(f);
+  const done=(ok,why)=>{window.__sigimg=(window.__sigimg||0)+1;if(typeof afterSigPic==='function')afterSigPic(ok,why);else{const m=$('#msg');if(m){m.className=ok?'note':'note bad';m.textContent=ok?'Your signature picture is in the box. Check that it looks right; if not, press Clear and draw it.':why==='file'?'That file is not a picture this page can read. Use a PNG or JPG file.':'That picture has no clear signature in it. Use a picture of a dark signature on plain white paper.';}}draw();};
+  img.onerror=()=>{URL.revokeObjectURL(url);done(false,'file');};
+  img.onload=()=>{URL.revokeObjectURL(url);let ok=false;
+    try{
+      const sc=Math.min(1,1600/Math.max(img.width,img.height)),W=Math.max(1,Math.round(img.width*sc)),H=Math.max(1,Math.round(img.height*sc));
+      const t=document.createElement('canvas');t.width=W;t.height=H;const tx=t.getContext('2d');tx.fillStyle='#fff';tx.fillRect(0,0,W,H);tx.drawImage(img,0,0,W,H);
+      const d=tx.getImageData(0,0,W,H),p=d.data,n=W*H,L=new Uint8Array(n),hist=new Uint32Array(256);
+      for(let j=0,i=0;j<n;j++,i+=4){const l=(p[i]*77+p[i+1]*150+p[i+2]*29)>>8;L[j]=l;hist[l]++;}
+      // the paper is the bright bulk of the picture; ink is whatever is clearly darker than the paper
+      let c=0,bg=255;for(let v=255;v>=0;v--){c+=hist[v];if(c>=n*0.35){bg=v;break;}}
+      const thr=Math.max(50,Math.min(175,bg-55)),rows=new Uint32Array(H),cols=new Uint32Array(W);let ink=0;
+      for(let y=0,j=0;y<H;y++)for(let x=0;x<W;x++,j++){const l=L[j],i=j*4;if(l>thr)p[i+3]=0;else{p[i+3]=Math.min(255,Math.round((thr-l)*255/70)+70);rows[y]++;cols[x]++;ink++;}}
+      if(ink>40&&ink<n*0.45){
+        let x0=0,x1=W-1,y0=0,y1=H-1;while(x0<x1&&cols[x0]<2)x0++;while(x1>x0&&cols[x1]<2)x1--;while(y0<y1&&rows[y0]<2)y0++;while(y1>y0&&rows[y1]<2)y1--;
+        tx.clearRect(0,0,W,H);tx.putImageData(d,0,0);const bw=x1-x0+1,bh=y1-y0+1,m=16,k=Math.min((cv.width-2*m)/bw,(cv.height-2*m)/bh),w=bw*k,h=bh*k;
+        cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(t,x0,y0,bw,bh,(cv.width-w)/2,(cv.height-h)/2,w,h);ok=true;
+      }
+    }catch(e){}
+    if(ok)S.sigDrawn=true;else clearPad();
+    done(ok,'ink');
+  };
+  img.src=url;
+}
+{const sf=$('#sigfile');if(sf)sf.addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)useSigImage(f);});}
 function sigPng(){ // crop to the ink so it sits neatly in the box
   const d=cx.getImageData(0,0,cv.width,cv.height).data;let x0=cv.width,y0=cv.height,x1=0,y1=0;
   for(let y=0;y<cv.height;y++)for(let x=0;x<cv.width;x++)if(d[(y*cv.width+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
@@ -572,31 +598,11 @@ function loadKept(who){
   try{const saved=localStorage.getItem(T.key);if(saved){const im=new Image();im.onload=()=>{cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);S.sigDrawn=true;$('#keep').checked=true;padSay('Your saved signature is in the box. Tick the line below, then press the sign button.');window.__kept=(window.__kept||0)+1;draw();};im.src=saved;}}catch(e){}
 }
 function keepNow(){try{if(!T.key)return;if($('#keep').checked)localStorage.setItem(T.key,cv.toDataURL('image/png'));else localStorage.removeItem(T.key);}catch(e){}}
-// a photo or scan of the signature: the paper is made see-through, the signature is cut out and fitted to the box
-function useSigImage(f){
-  const img=new Image(),url=URL.createObjectURL(f),show=()=>{if(S.files.length&&$('#padw').hidden)openPad();};
-  img.onerror=()=>{URL.revokeObjectURL(url);padSay('That file is not a picture this page can read. Use a photo, or a PNG or JPG file.',true);show();};
-  img.onload=()=>{URL.revokeObjectURL(url);let ok=false;
-    try{
-      const sc=Math.min(1,1600/Math.max(img.width,img.height)),W=Math.max(1,Math.round(img.width*sc)),H=Math.max(1,Math.round(img.height*sc));
-      const t=document.createElement('canvas');t.width=W;t.height=H;const tx=t.getContext('2d');tx.fillStyle='#fff';tx.fillRect(0,0,W,H);tx.drawImage(img,0,0,W,H);
-      const d=tx.getImageData(0,0,W,H),p=d.data,n=W*H,L=new Uint8Array(n),hist=new Uint32Array(256);
-      for(let j=0,i=0;j<n;j++,i+=4){const l=(p[i]*77+p[i+1]*150+p[i+2]*29)>>8;L[j]=l;hist[l]++;}
-      // the paper is the bright bulk of the picture; ink is whatever is clearly darker than the paper
-      let c=0,bg=255;for(let v=255;v>=0;v--){c+=hist[v];if(c>=n*0.35){bg=v;break;}}
-      const thr=Math.max(50,Math.min(175,bg-55)),rows=new Uint32Array(H),cols=new Uint32Array(W);let ink=0;
-      for(let y=0,j=0;y<H;y++)for(let x=0;x<W;x++,j++){const l=L[j],i=j*4;if(l>thr)p[i+3]=0;else{p[i+3]=Math.min(255,Math.round((thr-l)*255/70)+70);rows[y]++;cols[x]++;ink++;}}
-      if(ink>40&&ink<n*0.45){
-        let x0=0,x1=W-1,y0=0,y1=H-1;while(x0<x1&&cols[x0]<2)x0++;while(x1>x0&&cols[x1]<2)x1--;while(y0<y1&&rows[y0]<2)y0++;while(y1>y0&&rows[y1]<2)y1--;
-        tx.clearRect(0,0,W,H);tx.putImageData(d,0,0);const bw=x1-x0+1,bh=y1-y0+1,m=16,k=Math.min((cv.width-2*m)/bw,(cv.height-2*m)/bh),w=bw*k,h=bh*k;
-        cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(t,x0,y0,bw,bh,(cv.width-w)/2,(cv.height-h)/2,w,h);ok=true;
-      }
-    }catch(e){}
-    if(ok){S.sigDrawn=true;padSay('This is how your signature will look on the forms. If it is not right, press Clear and draw it instead.');}
-    else{clearPad();padSay('That picture has no clear signature in it. Use a photo of a dark signature on plain white paper, or draw it in the box.',true);}
-    window.__sigimg=(window.__sigimg||0)+1;show();draw();
-  };
-  img.src=url;
+// after a picture of the signature has been read (the reader is in the shared engine): say so in the pad, and show the pad
+function afterSigPic(ok,why){
+  if(ok)padSay('This is how your signature will look on the forms. If it is not right, press Clear and draw it instead.');
+  else padSay(why==='file'?'That file is not a picture this page can read. Use a photo, or a PNG or JPG file.':'That picture has no clear signature in it. Use a photo of a dark signature on plain white paper, or draw it in the box.',true);
+  if(S.files.length&&$('#padw').hidden)openPad();
 }
 $('#padpic').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)useSigImage(f);});
 $('#padok').addEventListener('click',keepNow);$('#padall').addEventListener('click',keepNow);
