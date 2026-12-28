@@ -16,16 +16,19 @@ a.opt b{display:block;font-size:19px;color:var(--accent);margin-bottom:2px}
 a.opt span{display:block;color:var(--muted);font-size:15px}
 a.opt.main{border:2px solid var(--accent)}
 a.opt:focus-visible{outline:3px solid #f5a524;outline-offset:2px}
-a.prov{display:flex;align-items:center;gap:14px}
-.tile{flex:none;width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;letter-spacing:.5px}
-.t1{background:#1554a8}.t2{background:#3d4a5c}.t3{background:#8a96a6}
-.soon{opacity:.6}
+.opt.prov{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 12px}
+.opt.prov b{display:block;font-size:20px;color:var(--accent);margin:0}
+.opt.prov span.tile{flex:none;width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;letter-spacing:.5px}
+.opt.prov span.t1{background:#1554a8}.opt.prov span.t2{background:#3d4a5c}.opt.prov span.t3{background:#8a96a6}
+.opt.prov.soon{opacity:.65}
+.opt.prov.soon b{color:var(--muted)}
+.opt.prov span.tag{display:inline-block;margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--muted);border-radius:99px;padding:2px 9px}
 </style></head><body><main>
 <h1>Signing pages</h1>
 <p class="muted">Choose the provider the forms belong to. Nothing is uploaded: the forms stay on this device.</p>
-<a class="opt prov" href="income.html"><span class="tile t1" aria-hidden="true">IN</span><span><b>Income</b><span>Fund switch forms: clients, adviser and supervisor.</span></span></a>
-<a class="opt prov" href="hsbc.html"><span class="tile t2" aria-hidden="true">HL</span><span><b>HSBC Life</b><span>Partial withdrawal form: signed by the client.</span></span></a>
-<div class="opt prov soon"><span class="tile t3" aria-hidden="true">TB</span><span><b>Tiger Brokers</b><span>Not set up yet.</span></span></div>
+<a class="opt prov" href="income.html"><span class="tile t1" aria-hidden="true">IN</span><span><b>Income</b></span></a>
+<a class="opt prov" href="hsbc.html"><span class="tile t2" aria-hidden="true">HL</span><span><b>HSBC Life</b></span></a>
+<div class="opt prov soon"><span class="tile t3" aria-hidden="true">TB</span><span><b>Tiger Brokers</b></span><span class="tag">Soon</span></div>
 <p class="muted">This is an adviser's own signing page. It is not run by any of the providers named here.</p>
 </main>
 <script>try{indexedDB.deleteDatabase('fsHandover');}catch(e){}</script>
