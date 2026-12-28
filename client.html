@@ -45,7 +45,7 @@ body.drop::after{content:"Drop to load the forms";position:fixed;inset:0;z-index
 #sigcount{font-size:15px}
 #opening{position:fixed;inset:0;z-index:60;background:#f4f6f9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px;text-align:center}#opening[hidden]{display:none}#opening b{font-size:22px}#opening p{margin:0;max-width:420px;font-size:16px;color:#5b6777}#opening.bad b{color:#a61b1b}
 html.linked #dz .dzt,html.linked #dz .drag,html.linked #dz .pick,html.linked #dz .pickw,html.linked #dz .pickalt{display:none}
-#padw{position:fixed;inset:0;z-index:40;background:rgba(22,32,46,.55);display:flex;align-items:flex-end;justify-content:center}#padw[hidden]{display:none}
+#padw{position:fixed;inset:0;z-index:40;background:rgba(22,32,46,.55);display:flex;align-items:flex-end;justify-content:center}#padw[hidden]{display:none}#keepl[hidden],#padmsg[hidden]{display:none!important}
 .padc{background:#fff;width:100%;max-width:580px;border-radius:14px 14px 0 0;padding:14px 14px 18px;max-height:100%;overflow:auto}.padc h2{margin:0 0 2px}
 @media (min-width:700px){#padw{align-items:center}.padc{border-radius:14px}}
 </style></head><body><main>
@@ -72,9 +72,11 @@ html.linked #dz .dzt,html.linked #dz .drag,html.linked #dz .pick,html.linked #dz
 <p id="sharep" hidden><button type="button" id="share">Send the signed forms back</button> <span class="muted">Choose WhatsApp, then your adviser.</span></p></section>
 </main>
 <div id="padw" hidden role="dialog" aria-modal="true" aria-label="Your signature"><div class="padc">
-<h2>Your signature</h2><p class="muted">Draw it once with your finger.</p>
+<h2>Your signature</h2><p class="muted">Draw it once with your finger, or use a picture of your own signature.</p>
 <canvas id="pad" width="1040" height="300" aria-label="Signature box"></canvas>
-<p><button type="button" class="alt sm" id="clear">Clear</button></p>
+<p><button type="button" class="alt sm" id="clear">Clear</button> <span class="pickw"><input type="file" id="padpic" accept="image/*"><label for="padpic" class="lnk">Use a picture of my signature</label></span></p>
+<p id="padmsg" class="muted" role="status" hidden></p>
+<label class="in" id="keepl" hidden style="margin-top:8px"><input type="checkbox" id="keep"> <span>Remember my signature on this device, so next time I only tick and press. “Clear” removes it.</span></label>
 <label class="in" style="margin-top:8px"><input type="checkbox" id="read"> <span>I am the policyholder named on these forms, and this is my own signature.</span></label>
 <p style="margin-top:14px"><button type="button" id="padall" disabled>Sign all places</button></p>
 <p><button type="button" class="alt" id="padok" disabled>This place only</button> <button type="button" class="alt" id="padx">Cancel</button></p>
@@ -540,7 +542,7 @@ async function openLink(id,keyText,who){
     step='read';opening('Preparing the pages…');
     window.__link=true;await addFiles([new File([zip],'forms.zip',{type:'application/zip'})]);
     if(!S.files.some(f=>f.state==='ready'||f.state==='skip'))throw new Error('empty');
-    $('#opening').hidden=true;
+    $('#opening').hidden=true;loadKept(who);
   }catch(e){
     window.__link=false;const m=String(e&&e.message||e);
     const text=m==='gone'?'This link is no longer active. Ask your adviser for a new one.':m==='nocrypto'?'This browser cannot open the forms. Open the link in Chrome or Safari.':step==='download'?'The forms could not be downloaded. Check your connection and try again.':step==='unlock'?'This link is incomplete or was changed when it was copied. Ask your adviser to send it again.':'The forms were downloaded but could not be shown in this browser. Try again, or open the link in Chrome or Safari.';
@@ -560,6 +562,45 @@ if(window.TESTCLIENTS){
     b.addEventListener('click',()=>{if(S.busy)return;S.files.length=0;S.sigPng=null;S.sigUrl=null;clearPad();$('#read').checked=false;$('#msg').textContent='';$('#sharep').hidden=true;draw();openLink(c.id,c.key,c.name);});box.appendChild(b);});
   $('#dz').before(box);
 }
+
+// ---- the client's own signature: remembered on this device by their choice, or taken from their own picture of it ----
+function padSay(t,bad){const m=$('#padmsg');m.textContent=t||'';m.className=bad?'bad':'muted';m.hidden=!t;}
+function keptKey(who){const n=String(who||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');return n?'cliSig:'+n:null;}
+// kept under the name in the link, so another person's link opened on the same phone does not bring this signature up
+function loadKept(who){
+  T.key=keptKey(who);$('#keepl').hidden=!T.key;$('#keep').checked=false;if(!T.key)return;
+  try{const saved=localStorage.getItem(T.key);if(saved){const im=new Image();im.onload=()=>{cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);S.sigDrawn=true;$('#keep').checked=true;padSay('Your saved signature is in the box. Tick the line below, then press the sign button.');window.__kept=(window.__kept||0)+1;draw();};im.src=saved;}}catch(e){}
+}
+function keepNow(){try{if(!T.key)return;if($('#keep').checked)localStorage.setItem(T.key,cv.toDataURL('image/png'));else localStorage.removeItem(T.key);}catch(e){}}
+// a photo or scan of the signature: the paper is made see-through, the signature is cut out and fitted to the box
+function useSigImage(f){
+  const img=new Image(),url=URL.createObjectURL(f),show=()=>{if(S.files.length&&$('#padw').hidden)openPad();};
+  img.onerror=()=>{URL.revokeObjectURL(url);padSay('That file is not a picture this page can read. Use a photo, or a PNG or JPG file.',true);show();};
+  img.onload=()=>{URL.revokeObjectURL(url);let ok=false;
+    try{
+      const sc=Math.min(1,1600/Math.max(img.width,img.height)),W=Math.max(1,Math.round(img.width*sc)),H=Math.max(1,Math.round(img.height*sc));
+      const t=document.createElement('canvas');t.width=W;t.height=H;const tx=t.getContext('2d');tx.fillStyle='#fff';tx.fillRect(0,0,W,H);tx.drawImage(img,0,0,W,H);
+      const d=tx.getImageData(0,0,W,H),p=d.data,n=W*H,L=new Uint8Array(n),hist=new Uint32Array(256);
+      for(let j=0,i=0;j<n;j++,i+=4){const l=(p[i]*77+p[i+1]*150+p[i+2]*29)>>8;L[j]=l;hist[l]++;}
+      // the paper is the bright bulk of the picture; ink is whatever is clearly darker than the paper
+      let c=0,bg=255;for(let v=255;v>=0;v--){c+=hist[v];if(c>=n*0.35){bg=v;break;}}
+      const thr=Math.max(50,Math.min(175,bg-55)),rows=new Uint32Array(H),cols=new Uint32Array(W);let ink=0;
+      for(let y=0,j=0;y<H;y++)for(let x=0;x<W;x++,j++){const l=L[j],i=j*4;if(l>thr)p[i+3]=0;else{p[i+3]=Math.min(255,Math.round((thr-l)*255/70)+70);rows[y]++;cols[x]++;ink++;}}
+      if(ink>40&&ink<n*0.45){
+        let x0=0,x1=W-1,y0=0,y1=H-1;while(x0<x1&&cols[x0]<2)x0++;while(x1>x0&&cols[x1]<2)x1--;while(y0<y1&&rows[y0]<2)y0++;while(y1>y0&&rows[y1]<2)y1--;
+        tx.clearRect(0,0,W,H);tx.putImageData(d,0,0);const bw=x1-x0+1,bh=y1-y0+1,m=16,k=Math.min((cv.width-2*m)/bw,(cv.height-2*m)/bh),w=bw*k,h=bh*k;
+        cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(t,x0,y0,bw,bh,(cv.width-w)/2,(cv.height-h)/2,w,h);ok=true;
+      }
+    }catch(e){}
+    if(ok){S.sigDrawn=true;padSay('This is how your signature will look on the forms. If it is not right, press Clear and draw it instead.');}
+    else{clearPad();padSay('That picture has no clear signature in it. Use a photo of a dark signature on plain white paper, or draw it in the box.',true);}
+    window.__sigimg=(window.__sigimg||0)+1;show();draw();
+  };
+  img.src=url;
+}
+$('#padpic').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)useSigImage(f);});
+$('#padok').addEventListener('click',keepNow);$('#padall').addEventListener('click',keepNow);
+$('#clear').addEventListener('click',()=>padSay(''));
 window.__R=R;
 window.__add=addFiles;draw();
 })();
