@@ -46,10 +46,10 @@ body.drop::after{content:"Drop to load the forms";position:fixed;inset:0;z-index
 #sigcount{font-size:15px}
 #opening{position:fixed;inset:0;z-index:60;background:#f4f6f9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px;text-align:center}#opening[hidden]{display:none}#opening b{font-size:22px}#opening p{margin:0;max-width:420px;font-size:16px;color:#5b6777}#opening.bad b{color:#a61b1b}
 html.linked #dz .dzt,html.linked #dz .drag,html.linked #dz .pick,html.linked #dz .pickw,html.linked #dz .pickalt{display:none}
-#padw{position:fixed;inset:0;z-index:40;background:rgba(22,32,46,.55);display:flex;align-items:flex-end;justify-content:center}#padw[hidden]{display:none}#keepl[hidden],#padmsg[hidden]{display:none!important}
+#padw{position:fixed;inset:0;z-index:40;background:rgba(22,32,46,.55);display:flex;align-items:flex-end;justify-content:center}#padw[hidden]{display:none}#keepl[hidden],#padmsg[hidden],#padwho[hidden]{display:none!important}#padwho{margin:6px 0 8px;font-weight:600}
 .padc{background:#fff;width:100%;max-width:580px;border-radius:14px 14px 0 0;padding:14px 14px 18px;max-height:100%;overflow:auto}.padc h2{margin:0 0 2px}
 @media (min-width:700px){#padw{align-items:center}.padc{border-radius:14px}}
-</style></head><body><script>window.TOGETHER=/^#together/.test(location.hash);
+</style></head><body><script>window.TOGETHER=/^#together/.test(location.hash);window.CHAIN3=/^#together3/.test(location.hash);
 // forms passed from the adviser's step to the supervisor's step stay on this device, in this browser, and are removed as soon as they are taken
 window.HAND=(function(){function db(){return new Promise(function(res,rej){var o=indexedDB.open('fsHandover',1);o.onupgradeneeded=function(){o.result.createObjectStore('k');};o.onerror=function(){rej(o.error);};o.onsuccess=function(){res(o.result);};});}
 function run(fn){return db().then(function(d){return new Promise(function(res,rej){var tx=d.transaction('k','readwrite'),out=fn(tx.objectStore('k'));tx.oncomplete=function(){d.close();res(out&&out.result);};tx.onerror=tx.onabort=function(){d.close();rej(tx.error);};});});}
@@ -77,12 +77,12 @@ return {put:function(buf){return run(function(st){st.put(buf,'zip');});},take:fu
 <p id="sharep" hidden><button type="button" id="share">Send the signed forms back</button> <span class="muted">Choose WhatsApp, then your adviser.</span></p></section>
 </main>
 <div id="padw" hidden role="dialog" aria-modal="true" aria-label="Your signature"><div class="padc">
-<h2>Your signature</h2><p class="muted">Draw it once with your finger, or use a picture of your own signature.</p>
+<h2 id="padh">Your signature</h2><p id="padwho" class="note" hidden></p><p class="muted">Draw it once with your finger, or use a picture of your own signature.</p>
 <canvas id="pad" width="1040" height="300" aria-label="Signature box"></canvas>
 <p><button type="button" class="alt sm" id="clear">Clear</button> <span class="pickw"><input type="file" id="padpic" accept="image/*"><label for="padpic" class="lnk">Use a picture of my signature</label></span></p>
 <p id="padmsg" class="muted" role="status" hidden></p>
 <label class="in" id="keepl" hidden style="margin-top:8px"><input type="checkbox" id="keep"> <span>Remember my signature on this device, so next time I only tick and press. “Clear” removes it.</span></label>
-<label class="in" style="margin-top:8px"><input type="checkbox" id="read"> <span>I am the policyholder named on these forms, and this is my own signature.</span></label>
+<label class="in" style="margin-top:8px"><input type="checkbox" id="read"> <span id="readt">I am the policyholder named on these forms, and this is my own signature.</span></label>
 <p style="margin-top:14px"><button type="button" id="padall" disabled>Sign all places</button></p>
 <p><button type="button" class="alt" id="padok" disabled>This place only</button> <button type="button" class="alt" id="padx">Cancel</button></p>
 </div></div>
@@ -258,7 +258,7 @@ function draw(){
   $('#count').textContent=G.length&&ready.length?nc+' of '+G.filter(g=>g.files.some(f=>f.state==='ready')).length+' policies '+T.count+' ('+picked.length+' forms).':'';
   const sp=spotsAll(),nd=sp.filter(s=>s.done).length,allok=sp.length>0&&nd===sp.length;
   $('#count').textContent=sp.length?sp.length+' places to sign. '+nd+' signed.':'';
-  $('#go').disabled=S.busy||!allok||!S.sigPng;$('#padok').disabled=$('#padall').disabled=!S.sigDrawn||!$('#read').checked;$('#padall').textContent='Sign all '+sp.length+' places';$('#rdsignall').hidden=allok||!sp.length;
+  $('#go').disabled=S.busy||!allok||!S.sigPng;$('#padok').disabled=$('#padall').disabled=!S.sigDrawn||!$('#read').checked;$('#padall').textContent='Sign all '+(S.padFor!=null?sp.filter(x=>whoOf(x)===S.padFor):sp).length+' places';$('#rdsignall').hidden=allok||!sp.length;
   $('#sigcount').textContent=sp.length?nd+' of '+sp.length+' signed':'';$('#rdnextsig').disabled=allok||!sp.length;$('#rdnextsig').textContent=allok?'All signed':'Next box';$('#rdsave').disabled=$('#go').disabled;$('#rdsave').classList.toggle('alt',$('#go').disabled);
   $('#need').textContent=!sp.length?'':allok?'All signed. Save the forms.':'Open the forms and tap each orange box to sign. '+(sp.length-nd)+' left.';
 
@@ -335,7 +335,7 @@ async function go(){
   try{
     const zip=new JSZip(),out=[],G0=groups(),sg=G0.filter(g=>g.files.some(f=>picked.includes(f)));let n=0;
     for(const f of picked.slice()){
-      try{const bytes=await signOne(f,png);zip.file(f.name,bytes);out.push({f,bytes});}
+      try{const bytes=await signOne(f,S.sigs[f.client||'']||png);zip.file(f.name,bytes);out.push({f,bytes});}
       catch(e){picked.splice(picked.indexOf(f),1);f.ok=false;f.state='skip';f.why=e&&e.message==='form'?UNKNOWN:ALREADY;}
       n++;$('#msg').textContent='Signing form '+n+'…';await new Promise(r=>setTimeout(r,0));
     }
@@ -345,7 +345,7 @@ async function go(){
     $('#msg').textContent='Putting the signed forms into one file…';await new Promise(r=>setTimeout(r,0));
     const blob=await zip.generateAsync({type:'blob',compression:'STORE',streamFiles:true}),fname=(T.zip+(WHO==='client'&&who.length===1?' '+who[0]:'')+' '+p2(now.getDate())+p2(now.getMonth()+1)+String(now.getFullYear()).slice(2)+'.zip').replace(/[^\w .-]/g,'');
     // two-person mode: the adviser's signed forms go straight to the supervisor's step on this device, with no file in between
-    if(WHO==='adviser'&&window.TOGETHER){try{$('#msg').textContent='Passing the forms to the supervisor…';await window.HAND.put(await new Response(blob).arrayBuffer());window.__handed=1;location.href='supervisor.html#together';return;}catch(e){window.__handfail=String(e&&e.message||e);const tn=$('#tgnote');if(tn){tn.className='note bad';tn.textContent='The forms could not be passed over in this browser. They are saved as a file instead: open the start page, choose the supervisor, and load that file.';}}}
+    if(window.TOGETHER&&(WHO==='adviser'||window.CHAIN3)){try{$('#msg').textContent=WHO==='client'?'Passing the forms to the adviser…':'Passing the forms to the supervisor…';await window.HAND.put(await new Response(blob).arrayBuffer());window.__handed=1;location.href=WHO==='client'?'adviser.html#together3':'supervisor.html'+(window.CHAIN3?'#together3':'#together');return;}catch(e){window.__handfail=String(e&&e.message||e);const tn=$('#tgnote');if(tn){tn.className='note bad';tn.textContent='The forms could not be passed over in this browser. They are saved as a file instead: open the start page, choose the next person, and load that file.';}}}
     // Inside Claude a page may save a file only through Claude's own save dialog. Some viewers are not given it; then nothing can be saved from this view.
     const dl=await Promise.race([DLP,new Promise(r=>setTimeout(()=>r(null),INCLAUDE?8000:50))]);let saved=false;
     if(dl){try{await dl.save({filename:fname,data:blob});saved=true;}catch(e){S.busy=false;draw();$('#msg').className='note bad';$('#msg').textContent=e&&e.code==='declined'?'Nothing was saved: the save was declined. Press the button again to save.':'Nothing was saved: this view is not allowed to save the file. '+NOSAVE;return;}}
@@ -533,19 +533,35 @@ function addSpots(el){
   f.spots.forEach((s,i)=>{if(s.page!==+a[1])return;
     const b=document.createElement('button');b.type='button';b.className='spot'+(s.done?' done':'');b.dataset.spot=a[0]+':'+i;
     b.style.left=(s.x/s.pw*100)+'%';b.style.top=((s.ph-s.y-s.h)/s.ph*100)+'%';b.style.width=(s.w/s.pw*100)+'%';b.style.height=(s.h/s.ph*100)+'%';
-    if(s.done&&S.sigUrl){const im=document.createElement('img');im.src=S.sigUrl;im.alt='';im.style.left=(s.dx/s.w*100)+'%';im.style.maxWidth=((s.w-s.dx-8)/s.w*100)+'%';b.appendChild(im);b.setAttribute('aria-label','Signed here. Tap to change your signature.');}
+    const su=S.urls[f.client||''];if(s.done&&su){const im=document.createElement('img');im.src=su;im.alt='';im.style.left=(s.dx/s.w*100)+'%';im.style.maxWidth=((s.w-s.dx-8)/s.w*100)+'%';b.appendChild(im);b.setAttribute('aria-label','Signed here. Tap to change your signature.');}
     else{const t=document.createElement('span');t.textContent='Tap to sign here';t.style.marginLeft=(s.dx/s.w*100)+'%';b.appendChild(t);}
     el.appendChild(b);});
 }
 function refreshSpots(){R.pg.forEach(addSpots);}
-function openPad(){$('#padw').hidden=false;try{$('#rd').inert=true;}catch(e){}draw();}
+// EACH PERSON SIGNS ONLY THEIR OWN FORMS. One signature is held per name; a family signs one after another on the same device.
+S.sigs={};S.urls={};S.padFor=null;
+const whoOf=s=>S.files[s.fi].client||'';
+const people=()=>[...new Set(spotsAll().map(whoOf))];
+const nextWho=()=>{const s=spotsAll().find(x=>!x.done);return s?whoOf(s):null;};
+function setSig(w,png){S.sigs[w]=png;if(S.urls[w])URL.revokeObjectURL(S.urls[w]);S.urls[w]=URL.createObjectURL(new Blob([png],{type:'image/png'}));S.sigPng=png;}
+function jumpTo(s){const el=R.pg.get(s.fi+':'+s.page);if(!el)return;sc.scrollTop=el.offsetTop+(s.ph-s.y-s.h)/s.ph*el.offsetHeight-sc.clientHeight/3;track();pump();}
+function openPad(w){
+  if(w==null){w=nextWho();if(w==null)w=people()[0]||'';}
+  // the pad is wiped when it changes hands, so one person's signature is never left in the box for the next
+  if(S.padFor!==null&&S.padFor!==w){clearPad();$('#read').checked=false;padSay('');}
+  S.padFor=w;const many=people().length>1;
+  $('#padh').textContent=w?w+': your signature':'Your signature';
+  $('#readt').textContent='I am '+(w?w+', ':'')+'the policyholder named on these forms, and this is my own signature.';
+  $('#padwho').hidden=!many;$('#padwho').textContent=many?'Hand the device to '+w+'. Only '+w+' signs here, for '+w+'’s own forms.':'';
+  $('#padw').hidden=false;try{$('#rd').inert=true;}catch(e){}draw();
+}
 function closePad(){$('#padw').hidden=true;try{$('#rd').inert=false;}catch(e){}S.pending=null;}
 rin.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.spot');if(!b||S.busy)return;const a=b.dataset.spot.split(':'),s=S.files[+a[0]].spots[+a[1]];
-  if(!S.sigPng||s.done){S.pending=s.done?null:s;openPad();return;}
+  const w=S.files[+a[0]].client||'';if(!S.sigs[w]||s.done){S.pending=s.done?null:s;openPad(w);return;}
   s.done=true;refreshSpots();draw();});
-$('#padok').addEventListener('click',()=>{const png=sigPng();if(!png)return;S.sigPng=png;if(S.sigUrl)URL.revokeObjectURL(S.sigUrl);S.sigUrl=URL.createObjectURL(new Blob([png],{type:'image/png'}));if(S.pending)S.pending.done=true;closePad();refreshSpots();draw();});
-$('#padall').addEventListener('click',()=>{const png=sigPng();if(!png)return;S.sigPng=png;if(S.sigUrl)URL.revokeObjectURL(S.sigUrl);S.sigUrl=URL.createObjectURL(new Blob([png],{type:'image/png'}));spotsAll().forEach(s=>{s.done=true;});closePad();refreshSpots();draw();});
-$('#rdsignall').addEventListener('click',()=>{if(S.busy)return;if(S.sigPng){spotsAll().forEach(s=>{s.done=true;});refreshSpots();draw();}else{S.pending=null;openPad();}});
+$('#padok').addEventListener('click',()=>{const png=sigPng();if(!png)return;const w=S.padFor||'';setSig(w,png);if(S.pending)S.pending.done=true;closePad();refreshSpots();draw();});
+$('#padall').addEventListener('click',()=>{const png=sigPng();if(!png)return;const w=S.padFor||'';setSig(w,png);spotsAll().forEach(s=>{if(whoOf(s)===w)s.done=true;});closePad();refreshSpots();draw();const nx=spotsAll().find(x=>!x.done);if(nx&&R.open)jumpTo(nx);});
+$('#rdsignall').addEventListener('click',()=>{if(S.busy)return;const w=nextWho();if(w==null)return;if(S.sigs[w]){spotsAll().forEach(s=>{if(whoOf(s)===w)s.done=true;});refreshSpots();draw();}else{S.pending=null;openPad(w);}});
 $('#padx').addEventListener('click',closePad);
 $('#rdnextsig').addEventListener('click',()=>{const s=spotsAll().find(x=>!x.done);if(!s)return;const el=R.pg.get(s.fi+':'+s.page);if(!el)return;sc.scrollTop=el.offsetTop+(s.ph-s.y-s.h)/s.ph*el.offsetHeight-sc.clientHeight/3;track();pump();});
 $('#rdsave').addEventListener('click',go);
@@ -586,13 +602,13 @@ async function openLink(id,keyText,who){
   let h=location.hash||'';try{h=decodeURIComponent(h);}catch(e){}h=h.replace(/&amp;/g,'&').trim();
   const a=/^#([A-Za-z0-9-]{1,80})\.([a-f0-9]{12})\.([a-f0-9]{64})$/.exec(h),b=/^#(?:for=([A-Za-z0-9-]{1,80})&)?p=([A-Za-z0-9_-]{6,40})\.([A-Za-z0-9_-]{43})$/.exec(h),m=a||b;
   if(m)openLink(m[2],m[3],(m[1]||'').replace(/-/g,' '));
-  else if(h.length>1&&!window.TESTCLIENTS){document.documentElement.classList.add('linked');opening('This link is incomplete or was changed when it was copied. Ask your adviser to send it again.',true,false);window.__linkerr='hash not understood';}
+  else if(h.length>1&&!window.TESTCLIENTS&&!window.TOGETHER){document.documentElement.classList.add('linked');opening('This link is incomplete or was changed when it was copied. Ask your adviser to send it again.',true,false);window.__linkerr='hash not understood';}
 }
 // ---------- the adviser's private test console: only present when the page is built with a list of test clients ----------
 if(window.TESTCLIENTS){
   const box=document.createElement('div');box.id='testlist';const p=document.createElement('p');p.className='note';p.textContent='Test console, for the adviser only. Tap a client to open the page exactly as that client’s link would.';box.appendChild(p);
   window.TESTCLIENTS.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='alt';b.style.cssText='display:block;width:100%;text-align:left;margin:6px 0';b.textContent=c.name+'  ·  '+c.forms+' forms, '+c.places+' places to sign';
-    b.addEventListener('click',()=>{if(S.busy)return;S.files.length=0;S.sigPng=null;S.sigUrl=null;clearPad();$('#read').checked=false;$('#msg').textContent='';$('#sharep').hidden=true;draw();openLink(c.id,c.key,c.name);});box.appendChild(b);});
+    b.addEventListener('click',()=>{if(S.busy)return;S.files.length=0;S.sigPng=null;S.sigs={};S.urls={};S.padFor=null;clearPad();$('#read').checked=false;$('#msg').textContent='';$('#sharep').hidden=true;draw();openLink(c.id,c.key,c.name);});box.appendChild(b);});
   $('#dz').before(box);
 }
 
@@ -609,7 +625,7 @@ function keepNow(){try{if(!T.key)return;if($('#keep').checked)localStorage.setIt
 function afterSigPic(ok,why){
   if(ok)padSay('This is how your signature will look on the forms. If it is not right, press Clear and draw it instead.');
   else padSay(why==='file'?'That file is not a picture this page can read. Use a photo, or a PNG or JPG file.':'That picture has no clear signature in it. Use a photo of a dark signature on plain white paper, or draw it in the box.',true);
-  if(S.files.length&&$('#padw').hidden)openPad();
+  if(S.files.length&&$('#padw').hidden){const w=nextWho();S.padFor=w==null?(people()[0]||''):w;openPad(S.padFor);}
 }
 $('#padpic').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)useSigImage(f);});
 $('#padok').addEventListener('click',keepNow);$('#padall').addEventListener('click',keepNow);
@@ -619,15 +635,21 @@ window.__add=addFiles;draw();
 })();
 </script>
 <script>(function(){
-var who=document.documentElement.dataset.who;
+// One sitting on one device. #together: adviser, then supervisor. #together3: the clients, then the adviser, then the supervisor.
+var who=document.documentElement.dataset.who||'supervisor',T3=window.CHAIN3;
 if(!window.TOGETHER){try{window.HAND.clear().catch(function(){});}catch(e){}return;}
-if(who==='client')return;
-var sup=!who,main=document.querySelector('main'),h=main&&main.querySelector('h1');if(!h)return;
+if(who==='client'&&!T3)return;
+var main=document.querySelector('main'),h=main&&main.querySelector('h1');if(!h)return;
 var b=document.createElement('p');b.className='note';b.id='tgnote';b.setAttribute('role','status');
-b.textContent=sup?'Step 2 of 2: the supervisor. The adviser has signed these forms. Now the supervisor reads them, ticks the policies cleared, and signs with their own hand. Signatures are not remembered in this two-person mode.':'Step 1 of 2: the adviser. Load the forms, tick them, and sign your own part. The forms then pass straight to the supervisor on this same device. Signatures are not remembered in this two-person mode.';
+var txt={client:'Step 1 of 3: the clients. Load the forms for everyone at this meeting. Each client reads and signs only their own forms, one after another. The forms then pass to the adviser on this same device.',
+adviser:T3?'Step 2 of 3: the adviser. The clients have signed. Tick the forms and sign your own part. The forms then pass to the supervisor on this same device.':'Step 1 of 2: the adviser. Load the forms, tick them, and sign your own part. The forms then pass straight to the supervisor on this same device.',
+supervisor:(T3?'Step 3 of 3':'Step 2 of 2')+': the supervisor. '+(T3?'The clients and the adviser have':'The adviser has')+' signed these forms. Now the supervisor reads them, ticks the policies cleared, and signs with their own hand.'};
+b.textContent=txt[who]+' Signatures are not remembered in this mode.';
 h.parentNode.insertBefore(b,h.nextSibling);
 var k=document.getElementById('keep');if(k){k.checked=false;var l=k.closest('label');if(l)l.hidden=true;}
-if(!sup){var g=document.getElementById('go');if(g)g.textContent='Sign and pass to the supervisor';return;}
-window.HAND.take().then(function(buf){if(!buf){b.className='note bad';b.textContent='No forms were passed over. Go back to the start page and begin again, or load the adviser-signed file below.';return;}window.__took=1;return window.__add([new File([buf],'Signed by adviser.zip',{type:'application/zip'})]);}).catch(function(){b.className='note bad';b.textContent='The forms could not be passed over in this browser. Load the adviser-signed file below instead.';});
+var g=document.getElementById('go');
+if(who==='client'){if(g)g.textContent='Pass the signed forms to the adviser';var r=document.getElementById('rdsave');if(r)r.textContent='Pass on';return;}
+if(who==='adviser'){if(g)g.textContent='Sign and pass to the supervisor';if(!T3)return;}
+window.HAND.take().then(function(buf){if(!buf){b.className='note bad';b.textContent='No forms were passed over. Go back to the start page and begin again, or load the signed file below.';return;}window.__took=1;return window.__add([new File([buf],'Signed forms.zip',{type:'application/zip'})]);}).catch(function(){b.className='note bad';b.textContent='The forms could not be passed over in this browser. Load the signed file below instead.';});
 })();</script>
 </body></html>

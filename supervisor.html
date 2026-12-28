@@ -37,7 +37,7 @@ body.rdopen{overflow:hidden}#rd{position:fixed;inset:0;z-index:20;background:#e3
 .pend{background:#fff;border-top:1px solid var(--line);border-bottom:10px solid #b9c2cd;padding-bottom:16px}.pend p{margin:8px 0 0}.pend .endt{margin-top:0}.pend label.tk{display:flex;margin-top:10px;font-size:16px}
 body.drop::after{content:"Drop to load the forms";position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;background:rgba(230,240,251,.94);border:4px dashed var(--accent);color:var(--accent);font-size:24px;font-weight:700;pointer-events:none}:focus-visible{outline:3px solid #f5a524;outline-offset:2px}
 .in[hidden]{display:none!important}
-</style></head><body><script>window.TOGETHER=/^#together/.test(location.hash);
+</style></head><body><script>window.TOGETHER=/^#together/.test(location.hash);window.CHAIN3=/^#together3/.test(location.hash);
 // forms passed from the adviser's step to the supervisor's step stay on this device, in this browser, and are removed as soon as they are taken
 window.HAND=(function(){function db(){return new Promise(function(res,rej){var o=indexedDB.open('fsHandover',1);o.onupgradeneeded=function(){o.result.createObjectStore('k');};o.onerror=function(){rej(o.error);};o.onsuccess=function(){res(o.result);};});}
 function run(fn){return db().then(function(d){return new Promise(function(res,rej){var tx=d.transaction('k','readwrite'),out=fn(tx.objectStore('k'));tx.oncomplete=function(){d.close();res(out&&out.result);};tx.onerror=tx.onabort=function(){d.close();rej(tx.error);};});});}
@@ -466,15 +466,21 @@ window.__add=addFiles;draw();
 })();
 </script>
 <script>(function(){
-var who=document.documentElement.dataset.who;
+// One sitting on one device. #together: adviser, then supervisor. #together3: the clients, then the adviser, then the supervisor.
+var who=document.documentElement.dataset.who||'supervisor',T3=window.CHAIN3;
 if(!window.TOGETHER){try{window.HAND.clear().catch(function(){});}catch(e){}return;}
-if(who==='client')return;
-var sup=!who,main=document.querySelector('main'),h=main&&main.querySelector('h1');if(!h)return;
+if(who==='client'&&!T3)return;
+var main=document.querySelector('main'),h=main&&main.querySelector('h1');if(!h)return;
 var b=document.createElement('p');b.className='note';b.id='tgnote';b.setAttribute('role','status');
-b.textContent=sup?'Step 2 of 2: the supervisor. The adviser has signed these forms. Now the supervisor reads them, ticks the policies cleared, and signs with their own hand. Signatures are not remembered in this two-person mode.':'Step 1 of 2: the adviser. Load the forms, tick them, and sign your own part. The forms then pass straight to the supervisor on this same device. Signatures are not remembered in this two-person mode.';
+var txt={client:'Step 1 of 3: the clients. Load the forms for everyone at this meeting. Each client reads and signs only their own forms, one after another. The forms then pass to the adviser on this same device.',
+adviser:T3?'Step 2 of 3: the adviser. The clients have signed. Tick the forms and sign your own part. The forms then pass to the supervisor on this same device.':'Step 1 of 2: the adviser. Load the forms, tick them, and sign your own part. The forms then pass straight to the supervisor on this same device.',
+supervisor:(T3?'Step 3 of 3':'Step 2 of 2')+': the supervisor. '+(T3?'The clients and the adviser have':'The adviser has')+' signed these forms. Now the supervisor reads them, ticks the policies cleared, and signs with their own hand.'};
+b.textContent=txt[who]+' Signatures are not remembered in this mode.';
 h.parentNode.insertBefore(b,h.nextSibling);
 var k=document.getElementById('keep');if(k){k.checked=false;var l=k.closest('label');if(l)l.hidden=true;}
-if(!sup){var g=document.getElementById('go');if(g)g.textContent='Sign and pass to the supervisor';return;}
-window.HAND.take().then(function(buf){if(!buf){b.className='note bad';b.textContent='No forms were passed over. Go back to the start page and begin again, or load the adviser-signed file below.';return;}window.__took=1;return window.__add([new File([buf],'Signed by adviser.zip',{type:'application/zip'})]);}).catch(function(){b.className='note bad';b.textContent='The forms could not be passed over in this browser. Load the adviser-signed file below instead.';});
+var g=document.getElementById('go');
+if(who==='client'){if(g)g.textContent='Pass the signed forms to the adviser';var r=document.getElementById('rdsave');if(r)r.textContent='Pass on';return;}
+if(who==='adviser'){if(g)g.textContent='Sign and pass to the supervisor';if(!T3)return;}
+window.HAND.take().then(function(buf){if(!buf){b.className='note bad';b.textContent='No forms were passed over. Go back to the start page and begin again, or load the signed file below.';return;}window.__took=1;return window.__add([new File([buf],'Signed forms.zip',{type:'application/zip'})]);}).catch(function(){b.className='note bad';b.textContent='The forms could not be passed over in this browser. Load the signed file below instead.';});
 })();</script>
 </body></html>
