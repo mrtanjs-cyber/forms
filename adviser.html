@@ -17,6 +17,7 @@ a{color:var(--accent)}
 #dz{border:2px dashed #8a96a6;border-radius:12px;padding:26px 14px 16px;text-align:center;background:#fafbfd}#dz p{margin:0}.dzt{font-size:20px;font-weight:700}#dzs{margin-top:12px!important}
 .pick{display:inline-block;font-weight:600;font-size:16px;margin:0;padding:11px 18px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.vh:focus-visible+.pick{outline:3px solid #f5a524;outline-offset:2px}
+.pickw{position:relative;display:inline-block}.pickw input{position:absolute;top:0;left:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;z-index:1;font-size:16px}.pickw input:focus-visible+label{outline:3px solid #f5a524;outline-offset:2px}.pickalt{margin-top:12px!important;font-size:14px}.lnk{color:var(--accent);text-decoration:underline;font-weight:600;cursor:pointer;display:inline-block;padding:6px 2px;margin:0}
 .tap{display:none}@media (hover:none){.drag{display:none!important}.tap{display:inline}}
 body.drop #dz{border-color:var(--accent);background:#e6f0fb}
 button.sm{padding:8px 12px;font-size:15px}
@@ -44,7 +45,8 @@ body.drop::after{content:"Drop to load the forms";position:fixed;inset:0;z-index
 <div id="dz">
 <p class="dzt"><span class="drag">Drag the file here</span><span class="tap">Load the file of forms</span></p>
 <p class="muted drag" style="margin:2px 0 8px">or</p>
-<input type="file" id="files" class="vh" multiple accept=".zip,.pdf,application/zip,application/pdf,application/x-zip-compressed"><label for="files" class="pick">Choose the file</label>
+<span class="pickw"><input type="file" id="files" multiple accept=".zip,.pdf,application/zip,application/pdf,application/x-zip-compressed"><label for="files" class="pick">Choose the file</label></span>
+<p class="muted pickalt">Nothing happens, or your file is greyed out? <span class="pickw"><input type="file" id="files2" multiple><label for="files2" class="lnk">Try this button instead</label></span>. If that does nothing either, this page is open inside another app: open the link in Safari or Chrome.</p>
 <p id="dzs" class="muted" role="status">One zip file holding all the forms is best. PDF files, or a folder of them, work too.</p>
 </div></section>
 <section class="card"><h2>2. Read and tick</h2>
@@ -301,7 +303,7 @@ async function go(){
   S.busy=false;draw();
 }
 if($('#share'))$('#share').addEventListener('click',async()=>{if(!S.share)return;try{await navigator.share({files:S.share,title:'Signed forms'});}catch(e){if(e&&e.name!=='AbortError'){$('#msg').className='note bad';$('#msg').textContent='This phone could not open the share menu. Send the saved file “'+window.__signed.name+'” instead.';}}});
-$('#files').addEventListener('change',e=>{const l=[...e.target.files];e.target.value='';addFiles(l);});
+$('#files').addEventListener('change',e=>{const l=[...e.target.files];e.target.value='';addFiles(l);});if($('#files2'))$('#files2').addEventListener('change',e=>{const l=[...e.target.files];e.target.value='';addFiles(l);});
 // drag and drop: the zip, PDFs or a folder of them can be dropped on the box or anywhere on the page
 const hasFiles=e=>!!e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');let overT=0;
 // the browser repeats "dragover" several times a second while a file is held over the page, so the highlight is kept by that and falls away by itself when it stops
