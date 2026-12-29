@@ -77,6 +77,10 @@ section{padding:46px 0}
 .cta{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;text-align:center;background:var(--green);color:#fff;
   border-radius:8px;border-bottom:5px solid var(--green-d);padding:14px 26px 12px;min-height:64px;width:100%;max-width:440px;box-shadow:0 8px 20px rgba(18,68,143,.28)}
 .cta:hover{background:#2168CC}
+.cta.gold{background:#E3BE62;color:#0E1726;border-bottom-color:#A8832E}
+.cta.gold:hover{background:#EBCB7C}
+.cta.gold b{font-size:clamp(21px,5.6vw,25px)}
+.cta.gold span{font-weight:600}
 .cta b{font-family:var(--btn);font-weight:700;font-size:clamp(23px,6.2vw,29px);line-height:1.1}
 .cta span{font-size:13px;font-weight:500;line-height:1.3}
 .cta-row{display:flex;justify-content:center;margin-top:28px}
@@ -480,8 +484,7 @@ html[data-theme="dark"] .mode .moon{display:none}
         </form>
         <div style="margin-top:18px;padding-top:16px;border-top:1.5px solid var(--line);text-align:center">
           <p style="font-weight:700;font-size:16px;color:var(--head)">Already Know What You Want To Fix?</p>
-          <a href="https://wa.me/6592314846?text=SESSION.%20Hi%20Shiven%2C%20I%E2%80%99d%20like%20to%20book%20the%2020-minute%20Blueprint%20Session." style="display:block;margin-top:10px;min-height:48px;padding:12px 14px 10px;border:2px solid var(--head);border-radius:8px;background:var(--card);color:var(--head);font-family:var(--btn);font-weight:700;font-size:19px;line-height:1.2;text-decoration:none">Skip Ahead: Book A 20-Minute Session</a>
-          <p style="font-size:14px;line-height:1.45;color:var(--muted);margin-top:8px">Free. Nothing is sold in this session. Opens WhatsApp with the word SESSION.</p>
+          <a class="cta gold" href="https://wa.me/6592314846?text=SESSION.%20Hi%20Shiven%2C%20I%E2%80%99d%20like%20to%20book%20the%2020-minute%20Blueprint%20Session." style="margin-top:10px;max-width:none"><b>Book A 20-Minute Session</b><span>Skip ahead. Free, and nothing is sold. Opens WhatsApp with the word SESSION.</span></a>
         </div>
         <p class="fine left">This page saves nothing. What you type goes only into your own WhatsApp message. WhatsApp 9231 4846.</p>
       </div>
