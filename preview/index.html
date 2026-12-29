@@ -364,31 +364,23 @@ footer p{font-size:13px;line-height:1.55;max-width:62em;margin:10px auto 0}
 .vid .who{font-weight:700;font-size:15px;margin-top:6px}
 @media (min-width:800px){.vids{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}.vid.tall{max-width:none}}
 
-/* Bookmark on the left: shows which part of the page you are in; tap it for the list of parts. */
+/* Bookmark on the left: shows which part of the page you are in. Not tappable. */
 section[id],#get{scroll-margin-top:60px}
-.bm{position:fixed;left:0;top:10px;z-index:60;filter:drop-shadow(0 3px 8px rgba(0,0,0,.28));transition:transform .25s ease,opacity .25s ease}
+.bm{position:fixed;left:0;top:10px;z-index:60;pointer-events:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.28));transition:transform .25s ease,opacity .25s ease}
 .bm[data-off]{transform:translateX(-105%);opacity:0;pointer-events:none}
-.bm-tab{display:flex;align-items:center;gap:9px;max-width:94vw;margin:0;border:0;cursor:pointer;text-align:left;background:var(--navy);color:#fff;border-left:5px solid var(--gold);padding:8px 26px 8px 9px;font:inherit;font-weight:700;font-size:12.5px;line-height:1.25;clip-path:polygon(0 0,100% 0,calc(100% - 13px) 50%,100% 100%,0 100%)}
+.bm-tab{display:flex;align-items:center;gap:9px;max-width:94vw;margin:0;border:0;text-align:left;background:var(--navy);color:#fff;border-left:5px solid var(--gold);padding:8px 24px 8px 9px;font:inherit;font-weight:700;font-size:12.5px;line-height:1.25;clip-path:polygon(0 0,100% 0,calc(100% - 13px) 50%,100% 100%,0 100%)}
 .bm-tab svg{flex:none}
 .bm-tab small{display:block;font-weight:600;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:1px}
-.bm-tab .bm-car{flex:none;font-size:11px;opacity:.85;margin-left:2px}
-.bm-list{display:none;margin:6px 0 0;padding:6px 0 8px;list-style:none;width:min(88vw,350px);max-height:72vh;overflow:auto;background:#fff;color:var(--ink);border-left:5px solid var(--gold);border-radius:0 12px 12px 0}
-.bm[data-open] .bm-list{display:block}
-.bm-list li.t{padding:8px 14px 6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.bm-list a{display:flex;gap:10px;align-items:baseline;padding:10px 14px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px;line-height:1.3}
-.bm-list a b{flex:none;width:1.4em;color:var(--gold);font-weight:800}
-.bm-list a[aria-current]{background:var(--cream);color:var(--red)}
-@media (min-width:700px){.bm{top:14px}.bm-tab{font-size:14.5px}}
+.bm[data-open] @media (min-width:700px){.bm{top:14px}.bm-tab{font-size:14.5px}}
 </style>
 </head>
 <body>
 
-<div class="bm" id="bm" data-off>
-<button class="bm-tab" id="bmtab" type="button" aria-expanded="false" aria-controls="bmlist">
+<div class="bm" id="bm" data-off aria-hidden="true">
+<div class="bm-tab">
 <svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h12v18l-6-4.5L2 19z" fill="#C9A24B"/></svg>
-<span><small>You are reading</small><span id="bmnow"></span></span><span class="bm-car" aria-hidden="true">&#9662;</span>
-</button>
-<ul class="bm-list" id="bmlist"></ul>
+<span><small>You are reading</small><span id="bmnow"></span></span>
+</div>
 </div>
 <nav class="nav">
   <div class="wrap nav-in">
@@ -960,26 +952,18 @@ document.querySelectorAll('video[src]').forEach(function(v){
 });
 </script>
 <script>
-/* Bookmark: the parts of this page, in order. Each entry is a section id and the name shown for it. */
+/* Bookmark: names the part of the page the reader is in. It only shows the name; the reader scrolls. */
 (function(){
   var PARTS=[['stories','What My Clients Say'],['wedding','How I Help Couples Plan Their Wedding'],['healthcare-stories','How I Help Healthcare Professionals'],['owners','How I Help Property & Business Owners'],['portfolio','How I Help A Portfolio In Trouble'],['blueprint','What The Free Blueprint Covers'],['for-me','Is This For Me?'],['send','Get Your Free Blueprint']];
-  var bm=document.getElementById('bm'),tab=document.getElementById('bmtab'),now=document.getElementById('bmnow'),list=document.getElementById('bmlist');
+  var bm=document.getElementById('bm'),now=document.getElementById('bmnow'),cur=-1,tick=false;
   var els=PARTS.map(function(p){return document.getElementById(p[0]);});
-  list.innerHTML='<li class="t">On this page</li>'+PARTS.map(function(p,i){return '<li><a href="#'+p[0]+'"><b>'+(i+1)+'</b><span>'+p[1]+'</span></a></li>';}).join('');
-  var links=list.querySelectorAll('a'),cur=-1,tick=false;
-  function open(on){ if(on) bm.setAttribute('data-open',''); else bm.removeAttribute('data-open'); tab.setAttribute('aria-expanded',on?'true':'false'); }
   function update(){ tick=false; var line=window.innerHeight*0.38,k=-1;
     for(var i=0;i<els.length;i++){ if(els[i]&&els[i].getBoundingClientRect().top<=line) k=i; }
-    if(k<0){ bm.setAttribute('data-off',''); open(false); } else bm.removeAttribute('data-off');
-    if(k!==cur&&k>=0){ cur=k; now.textContent=PARTS[k][1]; for(var j=0;j<links.length;j++){ if(j===k) links[j].setAttribute('aria-current','true'); else links[j].removeAttribute('aria-current'); } }
+    if(k<0) bm.setAttribute('data-off',''); else bm.removeAttribute('data-off');
+    if(k!==cur&&k>=0){ cur=k; now.textContent=PARTS[k][1]; }
   }
   window.addEventListener('scroll',function(){ if(!tick){ tick=true; requestAnimationFrame(update); } },{passive:true});
-  window.addEventListener('resize',update);
-  tab.addEventListener('click',function(){ open(!bm.hasAttribute('data-open')); });
-  list.addEventListener('click',function(e){ if(e.target.closest('a')) open(false); });
-  document.addEventListener('click',function(e){ if(!bm.contains(e.target)) open(false); });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape') open(false); });
-  update();
+  window.addEventListener('resize',update); update();
 })();
 </script>
 </body>
