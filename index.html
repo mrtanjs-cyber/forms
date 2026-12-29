@@ -390,6 +390,9 @@ section[id],#get{scroll-margin-top:60px}
 .cta.gold:hover{background:#EBCB7C}
 .cta.gold b{font-size:clamp(21px,5.6vw,26px)}
 .cta.gold span{font-weight:600}
+.vbox2{position:relative}
+.vsound{position:absolute;right:10px;top:10px;appearance:none;border:0;border-radius:999px;background:rgba(17,23,20,.82);color:#fff;font:inherit;font-weight:700;font-size:13px;line-height:1;padding:9px 13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.vsound:focus-visible{outline:2px solid #E3BE62;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -975,6 +978,36 @@ document.querySelectorAll('video[src]').forEach(function(v){
   }
   window.addEventListener('scroll',function(){ if(!tick){ tick=true; requestAnimationFrame(update); } },{passive:true});
   window.addEventListener('resize',update); update();
+})();
+</script>
+<script>
+/* The two client videos start by themselves, muted, when scrolled into view, and pause when scrolled away.
+   Browsers only allow a self-starting video without sound, so a "Tap for sound" button sits on each one.
+   Once a visitor pauses or unmutes a video, it is left to them. Skipped when the device asks to save data. */
+(function(){
+  var vids=[].slice.call(document.querySelectorAll('.vid video'));
+  if(!vids.length||!('IntersectionObserver' in window)) return;
+  if(navigator.connection&&navigator.connection.saveData) return;
+  var seen=new Map();
+  vids.forEach(function(v){
+    var box=document.createElement('div'); box.className='vbox2'; v.parentNode.insertBefore(box,v); box.appendChild(v);
+    var b=document.createElement('button'); b.type='button'; b.className='vsound'; b.textContent='Tap for sound'; b.hidden=true; box.appendChild(b);
+    v.muted=true; v.setAttribute('muted',''); v._auto=false; v._mine=false;
+    b.addEventListener('click',function(){ v._mine=true; v.muted=false; b.hidden=true; v.play().catch(function(){}); });
+    v.addEventListener('volumechange',function(){ if(!v.muted){ v._mine=true; b.hidden=true; } });
+    v.addEventListener('pause',function(){ if(!v._auto&&!v.ended) v._mine=true; v._auto=false; b.hidden=true; });
+    v.addEventListener('playing',function(){ if(v.muted&&!v._mine) b.hidden=false; });
+  });
+  function pick(){
+    var best=null,r=0; seen.forEach(function(x,v){ if(x>r){ r=x; best=v; } });
+    vids.forEach(function(v){
+      if(v._mine) return;
+      if(v===best&&r>=0.6){ if(v.paused){ v.muted=true; v.play().catch(function(){}); } }
+      else if(!v.paused){ v._auto=true; v.pause(); }
+    });
+  }
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ seen.set(e.target,e.intersectionRatio); }); pick(); },{threshold:[0,0.25,0.6,0.9]});
+  vids.forEach(function(v){ io.observe(v); });
 })();
 </script>
 </body>
