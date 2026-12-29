@@ -256,10 +256,36 @@
 
     const list = s => String(s || '').split(/\n+/).map(x => x.replace(/^\s*[-\u2022*]\s*/, '').trim()).filter(Boolean).slice(0, 6);
     const notes = [['This year', 'What we did', list(spec.did)], ['Next round', 'What we are planning', list(spec.next)]].filter(n => n[2].length);
+    const nw = notes.length === 2 ? (W - m(5)) / 2 : W, tw2 = nw - m(11) - m(4.6);
+    const wrapped = notes.map(n => n[2].map(b => P.wrap(b, F.r, 10.4, tw2).slice(0, 4)));
+    const nh = notes.length ? Math.max.apply(null, wrapped.map(a => a.reduce((s, l) => s + l.length * m(4.9) + m(2.2), 0))) + m(21) + m(3.5) : 0;
+    const PASS = 'Pass them this page. They can scan the code or message me one word on WhatsApp, and I will send them the free 3-step blueprint: Build, Protect, Scale.';
+    const FINE2 = 'This page describes one client\u2019s own plan and results. It does not predict any result for another person and is not a recommendation to buy any product. Investments can fall as well as rise.';
+    const mh = m(57), passH = m(13.5) + P.wrap(PASS, F.r, 10.6, W - m(11)).length * m(5) + m(3);
+    const floor = m(289) - (P.wrap(FINE2, F.r, 7.4, W).length - 1) * m(3.55) - m(4.4) - m(2.5);
+    const below = (nh ? nh + m(4.5) : 0) + mh + m(4.5) + passH;
+
+    // milestone map: the full card when the rest of the page still fits under it, a slimmer one when it is tight, none when there is no room
+    const mp = spec.map && Array.isArray(spec.map.rows) ? spec.map : null;
+    if (mp) {
+      const here = mp.here || [], any = mp.rows.some(r => r.items.some(it => here.indexOf(it[0]) >= 0));
+      const rowH = m(8.2), fullH = m(15.5) + mp.rows.length * rowH + m(3.5), slimRow = m(7.2), slimH = m(4) + mp.rows.length * slimRow + m(2.6);
+      const mode = y + fullH + m(4.5) + below <= floor ? 'full' : y + slimH + m(4.5) + below <= floor ? 'slim' : '';
+      if (mode) {
+        const H = mode === 'full' ? fullH : slimH, top = mode === 'full' ? m(18.5) : m(4), rh = mode === 'full' ? rowH : slimRow;
+        card(P, y, H);
+        if (mode === 'full') { tag(P, any ? 'Where you are' : 'Every stage', X0 + m(5.5), y + m(8)); P.text(any ? 'Your milestones on the map' : 'The milestones I plan for', X0 + m(5.5), y + m(13.3), F.h, 13.5, C.ink); }
+        if (any && mode === 'full') { const lx2 = X0 + W - m(5.5), lw2 = P.text('You are here', lx2, y + m(8.2), F.b, 8, C.green, 'r'); P.rrect(lx2 - lw2 - m(6.5), y + m(5.2), m(5), m(3.8), m(1.6), C.green, null); }
+        mp.rows.forEach((r, ri) => {
+          const ry = y + top + ri * rh; P.text(r.name, X0 + m(5.5), ry + m(4), F.b, 7.6, C.muted);
+          let cx = X0 + m(41);
+          r.items.forEach(it => { const on = here.indexOf(it[0]) >= 0, lab = on && mode === 'slim' ? it[1] + ' \u2022 you are here' : it[1], tw = P.width(lab, on ? F.b : F.r, 8.2), cw = tw + m(5); if (cx + cw > X0 + W - m(5)) return; P.rrect(cx, ry, cw, m(6), m(2.6), on ? C.green : '#F3F0E8', on ? null : C.line); P.text(lab, cx + m(2.5), ry + m(4.15), on ? F.b : F.r, 8.2, on ? C.white : C.ink); cx += cw + m(1.8); });
+        });
+        y += H + m(4.5);
+      }
+    }
+
     if (notes.length) {
-      const nw = notes.length === 2 ? (W - m(5)) / 2 : W, tw2 = nw - m(11) - m(4.6);
-      const wrapped = notes.map(n => n[2].map(b => P.wrap(b, F.r, 10.4, tw2).slice(0, 4)));
-      const nh = Math.max.apply(null, wrapped.map(a => a.reduce((s, l) => s + l.length * m(4.9) + m(2.2), 0))) + m(21) + m(3.5);
       notes.forEach((n, i) => {
         const x = X0 + i * (nw + m(5)); P.rrect(x, y, nw, nh, m(3), C.white, C.line); tag(P, n[0], x + m(5.5), y + m(8)); P.text(n[1], x + m(5.5), y + m(15.5), F.h, 15, C.ink);
         let by = y + m(23); wrapped[i].forEach(ls => { P.dot(x + m(6.6), by - 3.2, 1.7, C.gold); P.lines(ls, x + m(10.1), by, F.r, 10.4, C.ink, m(4.9)); by += ls.length * m(4.9) + m(2.2); });
@@ -267,11 +293,12 @@
       y += nh + m(4.5);
     }
 
-    const mh = m(57); P.rrect(X0, y, W, mh, m(3), C.dark, null);
-    const lw = m(58), blurb = P.wrap('I help couples, healthcare professionals and property owners reach life\u2019s big moments without going back to zero.', F.r, 10.2, lw);
-    P.text('Shiven', X0 + m(6), y + m(15), F.h, 17, C.white);
-    let ey = P.lines(blurb, X0 + m(6), y + m(22.5), F.r, 10.2, C.pale, m(4.9));
-    const w0 = P.text('WhatsApp ', X0 + m(6), ey + m(4), F.b, 9.8, C.white); P.text('+65 9231 4846', X0 + m(6) + w0, ey + m(4), F.b, 9.8, C.gold);
+    P.rrect(X0, y, W, mh, m(3), C.dark, null);
+    const lw = m(58), blurb = P.wrap('I help people at every stage\u2014singles, couples, healthcare professionals, and property owners\u2014reach life\u2019s biggest milestones without starting from scratch.', F.r, 9.8, lw);
+    const blh = m(4.6), bt = y + (mh - (m(7) + blurb.length * blh + m(7.5))) / 2;   // name, lines and WhatsApp centred in the card whatever the line count
+    P.text('Shiven', X0 + m(6), bt + m(5.2), F.h, 17, C.white);
+    let ey = P.lines(blurb, X0 + m(6), bt + m(12), F.r, 9.8, C.pale, blh);
+    const w0 = P.text('WhatsApp ', X0 + m(6), ey + m(3.4), F.b, 9.8, C.white); P.text('+65 9231 4846', X0 + m(6) + w0, ey + m(3.4), F.b, 9.8, C.gold);
     const pd = m(46), px = X0 + W / 2 - pd / 2, py = y + (mh - pd) / 2;
     if (photo) P.img(photo, px, py, pd, pd); else { P.dot(px + pd / 2, py + pd / 2, pd / 2, '#ECE7DC', C.gold, 2.2); P.text('ST', px + pd / 2, py + pd / 2 + 8, F.h, 24, C.gold, 'c'); }
     const qd = m(30), qx = X0 + W - m(8) - qd, qy = y + m(8);
@@ -281,12 +308,12 @@
     const iw0 = P.text('Instagram ', ix, qy + qd + m(7.4), F.b, 9.4, C.white); P.text('@shiventan', ix + iw0, qy + qd + m(7.4), F.b, 9.4, C.gold);
     y += mh + m(4.5);
 
-    const pl = P.wrap('Pass them this page. They can scan the code or message me one word on WhatsApp, and I will send them the free 3-step blueprint: Build, Protect, Scale.', F.r, 10.6, W - m(11)), ph2 = m(13.5) + pl.length * m(5) + m(3);
+    const pl = P.wrap(PASS, F.r, 10.6, W - m(11)), ph2 = m(13.5) + pl.length * m(5) + m(3);
     P.rrect(X0, y, W, ph2, m(3), C.cream, null);
     P.text('Know someone who is saving hard and still starting again from zero?', X0 + m(5.5), y + m(8.6), F.h, 13, C.ink);
     P.lines(pl, X0 + m(5.5), y + m(14.6), F.r, 10.6, C.ink, m(5));
     y += ph2;
-    const ft = fine(P, 'This page describes one client\u2019s own plan and results. It does not predict any result for another person and is not a recommendation to buy any product. Investments can fall as well as rise.');
+    const ft = fine(P, FINE2);
     ok = ok && y <= ft - m(2); spare = Math.min(spare, Math.round((ft - y) / MM));
     };
 
