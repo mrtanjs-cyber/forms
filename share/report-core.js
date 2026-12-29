@@ -243,55 +243,85 @@
     };
 
     /* ---------- milestone map: the branching paths from the app's life-stage board, with this client marked ---------- */
+    const circ = (cx, cy, r) => 'M ' + (cx - r) + ',' + cy + ' A ' + r + ',' + r + ' 0 1,0 ' + (cx + r) + ',' + cy + ' A ' + r + ',' + r + ' 0 1,0 ' + (cx - r) + ',' + cy + ' Z';
+    // one small picture per stop: [path, filled?]
+    const ICON = {
+      study: [['M -5.6,-1.5 L 0,-4.3 L 5.6,-1.5 L 0,1.3 Z M -3.2,-0.2 L -3.2,2.9 C -1.6,4.6 1.6,4.6 3.2,2.9 L 3.2,-0.2']],
+      work: [['M -5,-1.9 L 5,-1.9 L 5,4.2 L -5,4.2 Z M -1.9,-1.9 L -1.9,-4.2 L 1.9,-4.2 L 1.9,-1.9 M -5,1 L 5,1']],
+      career: [['M -5.2,4.4 L -5.2,1.5 L -1.7,1.5 L -1.7,-1.4 L 1.8,-1.4 L 1.8,-4.3 L 5.2,-4.3']],
+      biz: [['M -5.4,-1.4 L -4.1,-4.4 L 4.1,-4.4 L 5.4,-1.4 Z M -4.3,-1.4 L -4.3,4.4 L 4.3,4.4 L 4.3,-1.4 M -1.3,4.4 L -1.3,1.3 L 1.3,1.3 L 1.3,4.4']],
+      wealth: [['M -5.4,4.4 L 5.4,4.4 M -3.6,4.4 L -3.6,1.6 M 0,4.4 L 0,-1.2 M 3.6,4.4 L 3.6,-4.2']],
+      couple: [['M 0,4.5 C -7.2,-0.4 -3.9,-5.6 0,-2.1 C 3.9,-5.6 7.2,-0.4 0,4.5 Z']],
+      married: [[circ(-2.1, 0.3, 3.3)], [circ(2.1, 0.3, 3.3)]],
+      kids: [['M -4.6,-1.2 L 4.2,-1.2 C 4.2,3.4 -4.6,3.4 -4.6,-1.2 Z M -4.6,-1.2 L -5.8,-3.6 M 4.2,-1.2 A 4.3,4.3 0 0,0 -0.1,-5.5 L -0.1,-1.2'], [circ(-2.5, 4.4, 1)], [circ(2.1, 4.4, 1)]],
+      kidedu: [['M 0,-3 C -2,-4.6 -4.4,-4.6 -5.8,-3.6 L -5.8,3.8 C -4.4,2.8 -2,2.8 0,4.4 C 2,2.8 4.4,2.8 5.8,3.8 L 5.8,-3.6 C 4.4,-4.6 2,-4.6 0,-3 Z M 0,-3 L 0,4.4']],
+      single: [[circ(0, -2.4, 2.3)], ['M -4.6,4.8 C -4.6,0.6 4.6,0.6 4.6,4.8']],
+      house: [['M -5.6,-0.4 L 0,-5 L 5.6,-0.4 M -4,-1.6 L -4,4.5 L 4,4.5 L 4,-1.6 M -1.2,4.5 L -1.2,1.2 L 1.2,1.2 L 1.2,4.5']],
+      reno: [['M -5,-4.6 L 2.8,-4.6 L 2.8,-1.6 L -5,-1.6 Z M 2.8,-3.1 L 5,-3.1 L 5,0.4 L -0.6,0.4 L -0.6,1.8 M -0.6,1.8 L -0.6,5']],
+      pr: [['M -5.5,-3.9 L 5.5,-3.9 L 5.5,3.9 L -5.5,3.9 Z M 0.9,-1.4 L 3.8,-1.4 M 0.9,1.1 L 3.8,1.1 M -4.3,2.4 C -4.3,0.6 -0.9,0.6 -0.9,2.4'], [circ(-2.6, -1.1, 1.2)]],
+      pawrent: [[circ(-3.7, -1, 1.25), 1], [circ(-1.35, -3.5, 1.3), 1], [circ(1.35, -3.5, 1.3), 1], [circ(3.7, -1, 1.25), 1], ['M 0,-0.6 C 2.5,-0.6 4.1,2.6 3,4.1 C 2,5.3 -2,5.3 -3,4.1 C -4.1,2.6 -2.5,-0.6 0,-0.6 Z', 1]],
+      parents: [[circ(-2.7, -2.8, 1.7)], [circ(2.7, -2.8, 1.7)], ['M -5.8,4.6 C -5.8,0.6 0,0.6 0,3.2 C 0,0.6 5.8,0.6 5.8,4.6']],
+      estate: [['M -4,-5 L 1.9,-5 L 4.4,-2.5 L 4.4,5 L -4,5 Z M 1.9,-5 L 1.9,-2.5 L 4.4,-2.5 M -1.9,-0.4 L 2.3,-0.4 M -1.9,2.1 L 2.3,2.1']],
+      semi: [[circ(0, 0, 5)], ['M 0,-2.9 L 0,0 L 2.3,1.5']],
+      retire: [['M -5.5,0 A 5.5,5.5 0 0,1 5.5,0 Z M 0,-5.5 L 0,3.8 C 0,5.4 -2.2,5.4 -2.2,3.8']],
+      legacy: [[circ(0, -1.4, 3.7)], ['M 0,-1 L 0,5.2 M -2.2,5.2 L 2.2,5.2 M 0,1.6 L 1.9,-0.2']]
+    };
+    const cap = L.LineCapStyle ? L.LineCapStyle.Round : undefined;
+    const icon = (P, k, x, y2, col, sc) => { (ICON[k] || []).forEach(q => { const o = { scale: sc }; if (q[1]) o.color = P.hex(col); else { o.borderColor = P.hex(col); o.borderWidth = 1.15 / Math.sqrt(sc); if (cap != null) o.borderLineCap = cap; } P.path(q[0], x, y2, o); }); };
+    const TCOL = { start: C.green, later: C.green, money: C.green, married: '#B4553D', single: '#2E7C8F', home: '#C77D1A', side: '#6F64A6' };
     const mapPage = () => {
       const mp = spec.map; if (!mp || !Array.isArray(mp.tracks) || !mp.tracks.length) return;
-      const marks = (mp.marks || []).filter(k => k && k.k), multi = marks.some(k => k.who), all = [].concat.apply([], mp.tracks.map(tr => tr.stages.map(s => Object.assign({ y: tr.y, tr: tr.id }, s))));
+      const marks = (mp.marks || []).filter(k => k && k.k), multi = marks.some(k => k.who), all = [].concat.apply([], mp.tracks.map(tr => tr.stages.map(s => Object.assign({ y: tr.y, tr: tr.id, col: TCOL[tr.id] || C.green }, s))));
       pg = doc.addPage([m(210), PH]); P = pen(pg, L); head(P, P.fit(name, F.b, 11.5, m(90)), 'The milestone map');
       const ft = fine(P, 'The map is a general picture of the stages people pass through. They can come in a different order, more than once, or not at all. It is not a forecast, and it is not advice to anyone other than the named client.');
       P.text(marks.length ? (multi ? 'Where each of you is now' : 'Where you are now') : 'Every path, planned for', X0, m(45.5), F.h, 27, C.ink);
       P.text(marks.length ? 'Paths split and join again. The marked circle' + (marks.length > 1 ? 's are' : ' is') + ' where we are planning from today.' : 'Single or married, employee or owner: the paths split and join again, and each stop has its own plan.', X0, m(52.5), F.r, 10.5, C.muted);
-      const cy0 = m(58), ch0 = m(128); card(P, cy0, ch0);
-      const ox = X0 + m(5), oy = cy0 + m(8), sx = (W - m(10)) / 700, sy = (ch0 - m(20)) / 290, X = v => ox + v * sx, Y = v => oy + (v - 14) * sy;
+      // the cards under the map are measured first, so the map can take the rest of the page
+      const byStage = {}; marks.forEach(q => { (byStage[q.k] = byStage[q.k] || []).push(q.who); });
+      const shown = Object.keys(byStage).map(k => all.find(z => z.k === k)).filter(Boolean).slice(0, 3);
+      const tx0 = X0 + m(19), cards = shown.map(s => { const dl = P.wrap(s.d || '', F.r, 10.2, W - m(24.5)); return { s, dl, hh: Math.max(m(21), m(13.5) + dl.length * m(4.9) + m(2.5)) }; });
+      const close = P.wrap('Whichever path you are on, the plan is built around your next stop, and it changes when your life does.', F.r, 10.4, W);
+      const below = cards.reduce((a, q) => a + q.hh + m(3.5), 0) + close.length * m(5) + m(9);
+      const cy0 = m(58), ch0 = Math.max(m(116), Math.min(m(158), ft - m(4) - cy0 - m(5) - below)); card(P, cy0, ch0);
+      const ox = X0 + m(5), oy = cy0 + m(15), sx = (W - m(10)) / 700, sy = (ch0 - m(29)) / 290, X = v => ox + v * sx, Y = v => oy + (v - 14) * sy;
       const fork = mp.fork || [92, 160], join = mp.join || [530, 160], f2 = n => n.toFixed(2), lp = (x, y2) => f2(x * sx) + ',' + f2((y2 - 14) * sy);
-      // the branches
-      const names = [];
-      mp.tracks.forEach(tr => {
-        const xs = tr.stages.map(s => s.x), x0 = xs[0], x1 = xs[xs.length - 1], o = { borderColor: P.hex(C.green), borderWidth: tr.dash ? 1.3 : 1.9, borderOpacity: tr.dash ? 0.75 : 1 }; if (tr.dash) o.borderDashArray = [3.5, 3.5];
-        const d = (tr.id === 'start' || tr.id === 'later') ? 'M ' + lp(x0, tr.y) + ' L ' + lp(x1, tr.y)
-          : 'M ' + lp(fork[0], fork[1]) + ' C ' + lp(fork[0] + 44, fork[1]) + ' ' + lp(x0 - 44, tr.y) + ' ' + lp(x0, tr.y) + ' L ' + lp(x1, tr.y) + ' C ' + lp(x1 + 70, tr.y) + ' ' + lp(join[0] - 60, join[1]) + ' ' + lp(join[0], join[1]);
-        P.path(d, ox, oy, o);
-        if (tr.id !== 'start' && tr.id !== 'later') { const lx3 = xs.length > 1 ? X((xs[xs.length - 2] + x1) / 2) : X(x0), ly3 = Y(tr.y) - (xs.length > 1 ? 6 : 13), w3 = P.width(tr.name, F.i, 8); names.push([tr.name, lx3, ly3, w3]); }
+      // which line is which
+      let lx = X0 + m(6); const ly = cy0 + m(8.2);
+      mp.tracks.filter(tr => tr.id !== 'start' && tr.id !== 'later').forEach(tr => {
+        const col = TCOL[tr.id] || C.green, o = { borderColor: P.hex(col), borderWidth: 2.2 }; if (tr.dash) o.borderDashArray = [3, 2.4];
+        P.path('M 0,0 L 15,0', lx, ly - 2.6, o); lx += 19; lx += P.text(tr.name, lx, ly, F.b, 8, C.ink) + 13;
       });
-      names.forEach(n => { P.rect(n[1] - n[3] / 2 - 2, n[2] - 7, n[3] + 4, 9, C.white); P.text(n[0], n[1], n[2], F.i, 8, C.muted, 'c'); });
+      // a faint grid, so it reads as a map
+      for (let gx = 30; gx <= 680; gx += 25) for (let gy = 26; gy <= 296; gy += 25) P.dot(X(gx), Y(gy), 0.55, C.line);
+      // the branches: a soft wide line under each, then the line itself
+      const dOf = tr => { const xs = tr.stages.map(s => s.x), x0 = xs[0], x1 = xs[xs.length - 1]; return (tr.id === 'start' || tr.id === 'later') ? 'M ' + lp(x0, tr.y) + ' L ' + lp(x1, tr.y)
+        : 'M ' + lp(fork[0], fork[1]) + ' C ' + lp(fork[0] + 44, fork[1]) + ' ' + lp(x0 - 44, tr.y) + ' ' + lp(x0, tr.y) + ' L ' + lp(x1, tr.y) + ' C ' + lp(x1 + 70, tr.y) + ' ' + lp(join[0] - 60, join[1]) + ' ' + lp(join[0], join[1]); };
+      mp.tracks.forEach(tr => { if (!tr.dash) P.path(dOf(tr), ox, oy, { borderColor: P.hex(TCOL[tr.id] || C.green), borderWidth: 8, borderOpacity: 0.1 }); });
+      mp.tracks.forEach(tr => { const o = { borderColor: P.hex(TCOL[tr.id] || C.green), borderWidth: tr.dash ? 1.7 : 2.6 }; if (tr.dash) o.borderDashArray = [4, 3.4]; P.path(dOf(tr), ox, oy, o); });
+      const flags = Object.keys(byStage).map(k => { const s = all.find(z => z.k === k); if (!s) return null; const x = X(s.x), y2 = Y(s.y), who = byStage[k].filter(Boolean), txt = who.length ? who.join(' and ') : 'You are here';
+        const tw = P.width(txt, F.b, 8.8), bw = tw + 14, bh = 16, by = y2 - 15.5 - 9 - bh, bx = Math.max(ox + 2, Math.min(x - bw / 2, ox + 700 * sx - bw - 2)); return { k, x, txt, bx, by, bw, bh }; }).filter(Boolean);
+      const hits = (x0, y0, w0, h0) => flags.some(f => x0 < f.bx + f.bw + 2 && x0 + w0 > f.bx - 2 && y0 < f.by + f.bh + 8 && y0 + h0 > f.by - 2);
       // the stops
-      const isOn = k => marks.some(q => q.k === k);
-      all.forEach((s, i) => {
-        const x = X(s.x), y2 = Y(s.y), on = isOn(s.k), up = s.tr === 'later' && all.filter(z => z.tr === 'later').indexOf(s) % 2 === 1;
-        if (on) { P.dot(x, y2, 12.5, C.white, C.gold, 2.4); P.dot(x, y2, 8.2, C.green); } else P.dot(x, y2, 6.4, C.white, C.green, 1.5);
-        const lw3 = P.width(s.s, on ? F.b : F.r, 8.2); P.rect(x - lw3 / 2 - 1.5, (up ? y2 - 19 : y2 + (on ? 17 : 11)) - 0.5, lw3 + 3, 9.5, C.white);
-        P.text(s.s, x, up ? y2 - 11.5 : y2 + (on ? 24.5 : 18.5), on ? F.b : F.r, 8.2, on ? C.green : C.ink, 'c');
+      const isOn = k => !!byStage[k], laterIx = all.filter(z => z.tr === 'later');
+      all.forEach(s => {
+        const x = X(s.x), y2 = Y(s.y), on = isOn(s.k), up = s.tr === 'later' && laterIx.indexOf(s) % 2 === 1, R = on ? 15.5 : 9.6;
+        if (on) { [[27, 0.1], [21.5, 0.2]].forEach(q => pg.drawCircle({ x, y: PH - y2, size: q[0], color: P.hex(C.gold), opacity: q[1] })); P.dot(x, y2, R, C.white, C.gold, 2.3); P.dot(x, y2, 11.6, s.col); icon(P, s.k, x, y2, C.white, 1.18); }
+        else { P.dot(x, y2, R, C.white, s.col, 1.5); icon(P, s.k, x, y2, s.col, 0.94); }
+        const f = on ? F.b : F.r, lw3 = P.width(s.s, f, 8.2), up2 = up || (!on && hits(x - lw3 / 2 - 2, y2 + R + 2.9, lw3 + 4, 10)), by2 = up2 ? y2 - R - 5 : y2 + R + 10.5; P.rect(x - lw3 / 2 - 2, by2 - 7.6, lw3 + 4, 10, C.white);
+        P.text(s.s, x, by2, f, 8.2, on ? s.col : C.ink, 'c');
       });
       // "you are here" flags
-      const byStage = {}; marks.forEach(q => { (byStage[q.k] = byStage[q.k] || []).push(q.who); });
-      Object.keys(byStage).forEach(k => {
-        const s = all.find(z => z.k === k); if (!s) return; const x = X(s.x), y2 = Y(s.y), who = byStage[k].filter(Boolean), txt = who.length ? who.join(' and ') : 'You are here';
-        const tw = P.width(txt, F.b, 8.6), bw = tw + 12, bh = 15, by = y2 - 13 - 8 - bh, bx = Math.max(ox + 2, Math.min(x - bw / 2, ox + 700 * sx - bw - 2));
-        P.rrect(bx, by, bw, bh, 4, C.dark, null); P.path('M -4,0 L 4,0 L 0,6 Z', x, by + bh - 0.3, { color: P.hex(C.dark) }); P.text(txt, bx + 6, by + 10.4, F.b, 8.6, C.white);
-      });
+      flags.forEach(f => { P.rrect(f.bx, f.by, f.bw, f.bh, 5, C.dark, null); P.path('M -4.5,0 L 4.5,0 L 0,6.5 Z', f.x, f.by + f.bh - 0.3, { color: P.hex(C.dark) }); P.text(f.txt, f.bx + 7, f.by + 11, F.b, 8.8, C.goldLt); });
       const ay = cy0 + ch0 - m(5.2); P.line(X(24), ay - m(3.6), X(680), ay - m(3.6), C.line, 0.7);
       P.text('20s', X(36), ay, F.r, 8, C.muted); P.text('40s', X(350), ay, F.r, 8, C.muted, 'c'); P.text('70s and beyond', X(664), ay, F.r, 8, C.muted, 'r');
       // what this stop means
       y = cy0 + ch0 + m(5);
-      const shown = Object.keys(byStage).map(k => all.find(z => z.k === k)).filter(Boolean).slice(0, 3);
-      if (shown.length) {
-        shown.forEach(s => {
-          const who = byStage[s.k].filter(Boolean), dl = P.wrap(s.d || '', F.r, 10.2, W - m(11)), hh = m(13.5) + dl.length * m(4.9) + m(2.5);
-          if (y + hh > ft - m(3)) return; card(P, y, hh);
-          tag(P, who.length ? who.join(' and ') : 'Your stage now', X0 + m(5.5), y + m(7)); P.text(s.l || s.s, X0 + m(5.5), y + m(13.2), F.h, 13.5, C.green);
-          P.lines(dl, X0 + m(5.5), y + m(18.4), F.r, 10.2, C.ink, m(4.9)); y += hh + m(3.5);
-        });
-      }
-      const close = P.wrap('Whichever path you are on, the plan is built around your next stop, and it changes when your life does.', F.r, 10.4, W);
+      cards.forEach(q => {
+        const s = q.s, who = byStage[s.k].filter(Boolean); if (y + q.hh > ft - m(3)) return; card(P, y, q.hh);
+        P.dot(X0 + m(10.5), y + q.hh / 2, m(5.6), s.col); icon(P, s.k, X0 + m(10.5), y + q.hh / 2, C.white, 1.75);
+        P.spaced((who.length ? who.join(' and ') : 'Your stage now').toUpperCase(), tx0, y + m(7), F.b, 7.8, s.col, 1.25); P.text(s.l || s.s, tx0, y + m(13.2), F.h, 13.5, C.ink);
+        P.lines(q.dl, tx0, y + m(18.4), F.r, 10.2, C.ink, m(4.9)); y += q.hh + m(3.5);
+      });
       if (y + close.length * m(5) + m(2) < ft - m(3)) P.lines(close, X0, y + m(5), F.r, 10.4, C.muted, m(5));
     };
 
