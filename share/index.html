@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Share a report</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#FAF8F3;color:#161B18;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:#111714;border-bottom:5px solid #C9A24B;padding:18px 20px}
+.brand{margin:0;color:#fff;font-weight:800;letter-spacing:.14em;font-size:20px}
+.brand span{display:block;color:#C9A24B;font-size:10.5px;letter-spacing:.3em;font-weight:600;margin-top:3px}
+main{max-width:34em;margin:0 auto;padding:26px 20px 40px}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:26px;line-height:1.2;margin:0 0 6px;overflow-wrap:anywhere}
+#sub{margin:0 0 18px;color:#5A615C}
+.card{background:#fff;border:1.5px solid #E1DDD0;border-radius:14px;padding:16px 18px;margin:0 0 16px}
+.card .k{display:block;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#5A615C}
+.pw{display:flex;gap:12px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.pw b{font:700 22px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;overflow-wrap:anywhere}
+.card p{margin:8px 0 0;font-size:15px;color:#5A615C}
+button{font:inherit;font-weight:700;border-radius:12px;cursor:pointer;min-height:52px;padding:12px 18px}
+#share{display:block;width:100%;border:0;background:#0B5D3B;color:#fff;font-size:19px}
+#save{display:block;width:100%;margin-top:10px;border:1.5px solid #C9CEC9;background:#fff;color:#161B18}
+#copy{border:1.5px solid #C9CEC9;background:#fff;color:#161B18;min-height:44px;padding:8px 14px}
+button:focus-visible{outline:3px solid #C9A24B;outline-offset:2px}
+#msg{min-height:1.5em;margin:14px 0 0;font-weight:600}
+.fine{margin:22px 0 0;font-size:14px;color:#6B736E}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><p class="brand">SHIVEN<span>BUILD. PROTECT. SCALE.</span></p></header>
+<main>
+  <h1 id="t">Getting the report ready&hellip;</h1>
+  <p id="sub"></p>
+  <div class="card" id="pwbox" hidden><span class="k">Password to open it</span><div class="pw"><b id="pw"></b><button type="button" id="copy">Copy</button></div><p>Send the password in a separate message from the PDF.</p></div>
+  <button type="button" id="share" hidden>Share</button>
+  <button type="button" id="save" hidden>Save to this device</button>
+  <p id="msg" role="status"></p>
+  <p class="fine">The PDF is made on this device from what the app passed over. Nothing is uploaded, and this page keeps nothing once it is closed.</p>
+</main>
+<script src="pdf-lib-enc.min.js"></script>
+<script src="report-core.js"></script>
+<script>
+(async function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const say = (t, c) => { $('msg').textContent = t; $('msg').style.color = c || '#161B18'; };
+  const h = location.hash;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}   // the figures do not stay in the address bar or the history
+  const m = /[#&]d=([A-Za-z0-9_-]+)/.exec(h);
+  if (!m) { $('t').textContent = 'Nothing to share yet'; $('sub').textContent = 'Open a client in the Advisory app, tap Download report, then Share. This page opens by itself from there.'; return; }
+  let spec = null;
+  try { const b = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), u = Uint8Array.from(b, c => c.charCodeAt(0)); spec = JSON.parse(new TextDecoder().decode(u)); } catch (e) { spec = null; }
+  if (!spec || typeof spec !== 'object' || !Array.isArray(spec.inv) || !Array.isArray(spec.cov) || (!spec.inv.length && !spec.cov.length)) { $('t').textContent = 'This link did not come through whole'; $('sub').textContent = 'Go back to the app and tap Share again.'; return; }
+  let r = null;
+  try { r = await self.ReportCore.build(self.PDFLib, spec, { photo: 'report-photo.png', qr: 'report-qr.png' }); }
+  catch (e) { $('t').textContent = 'The PDF could not be made'; $('sub').textContent = String((e && e.message) || e).slice(0, 200); return; }
+  let fn = String(spec.fn || 'Report.pdf').replace(/[^A-Za-z0-9 ._-]+/g, ' ').replace(/\s+/g, ' ').trim(); if (!/\.pdf$/i.test(fn)) fn += '.pdf';
+  const blob = new Blob([r.bytes], { type: 'application/pdf' });
+  let file = null; try { file = new File([r.bytes], fn, { type: 'application/pdf' }); } catch (e) {}
+  $('t').textContent = fn.replace(/\.pdf$/i, ''); $('sub').textContent = r.pages + ' pages, ready to send.';
+  if (spec.pw) {
+    $('pw').textContent = spec.pw; $('pwbox').hidden = false;
+    $('copy').addEventListener('click', () => { const b = $('copy'); try { navigator.clipboard.writeText(spec.pw).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Press and hold the password'; }); } catch (e) { b.textContent = 'Press and hold the password'; } setTimeout(() => { b.textContent = 'Copy'; }, 2500); });
+  }
+  const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+  if (canShare) {
+    $('share').hidden = false;
+    $('share').addEventListener('click', async () => {
+      try { await navigator.share({ files: [file] }); say('Handed to the share sheet.', '#0B5D3B'); }
+      catch (e) { if (e && e.name === 'AbortError') say('Share cancelled. Nothing was sent.', '#5A615C'); else say('This browser could not share the file. Use Save instead.', '#9B2C2C'); }
+    });
+  } else say('This browser cannot open the share sheet for files. Save the PDF, then send it from your files.', '#5A615C');
+  $('save').hidden = false;
+  $('save').addEventListener('click', () => { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); say('Saved as \u201c' + fn + '\u201d.', '#0B5D3B'); });
+})();
+</script>
+</body>
+</html>
