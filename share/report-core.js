@@ -46,7 +46,7 @@
   async function build(L, spec, assets) {
     assets = assets || {};
     const doc = await L.PDFDocument.create();
-    const F = { h: await doc.embedFont(L.StandardFonts.TimesRomanBold), b: await doc.embedFont(L.StandardFonts.HelveticaBold), r: await doc.embedFont(L.StandardFonts.Helvetica) };
+    const F = { h: await doc.embedFont(L.StandardFonts.TimesRomanBold), b: await doc.embedFont(L.StandardFonts.HelveticaBold), r: await doc.embedFont(L.StandardFonts.Helvetica), i: await doc.embedFont(L.StandardFonts.HelveticaOblique) };
     const grab = async u => { try { const r = await fetch(u); if (!r.ok) return null; return await doc.embedPng(await r.arrayBuffer()); } catch (e) { return null; } };
     const photo = assets.photo ? await grab(assets.photo) : null, qr = assets.qr ? await grab(assets.qr) : null;
     const share = !!spec.share, name = String(spec.name || 'Client').trim();
@@ -242,6 +242,59 @@
       });
     };
 
+    /* ---------- milestone map: the branching paths from the app's life-stage board, with this client marked ---------- */
+    const mapPage = () => {
+      const mp = spec.map; if (!mp || !Array.isArray(mp.tracks) || !mp.tracks.length) return;
+      const marks = (mp.marks || []).filter(k => k && k.k), multi = marks.some(k => k.who), all = [].concat.apply([], mp.tracks.map(tr => tr.stages.map(s => Object.assign({ y: tr.y, tr: tr.id }, s))));
+      pg = doc.addPage([m(210), PH]); P = pen(pg, L); head(P, P.fit(name, F.b, 11.5, m(90)), 'The milestone map');
+      const ft = fine(P, 'The map is a general picture of the stages people pass through. They can come in a different order, more than once, or not at all. It is not a forecast, and it is not advice to anyone other than the named client.');
+      P.text(marks.length ? (multi ? 'Where each of you is now' : 'Where you are now') : 'Every path, planned for', X0, m(45.5), F.h, 27, C.ink);
+      P.text(marks.length ? 'Paths split and join again. The marked circle' + (marks.length > 1 ? 's are' : ' is') + ' where we are planning from today.' : 'Single or married, employee or owner: the paths split and join again, and each stop has its own plan.', X0, m(52.5), F.r, 10.5, C.muted);
+      const cy0 = m(58), ch0 = m(128); card(P, cy0, ch0);
+      const ox = X0 + m(5), oy = cy0 + m(8), sx = (W - m(10)) / 700, sy = (ch0 - m(20)) / 290, X = v => ox + v * sx, Y = v => oy + (v - 14) * sy;
+      const fork = mp.fork || [92, 160], join = mp.join || [530, 160], f2 = n => n.toFixed(2), lp = (x, y2) => f2(x * sx) + ',' + f2((y2 - 14) * sy);
+      // the branches
+      const names = [];
+      mp.tracks.forEach(tr => {
+        const xs = tr.stages.map(s => s.x), x0 = xs[0], x1 = xs[xs.length - 1], o = { borderColor: P.hex(C.green), borderWidth: tr.dash ? 1.3 : 1.9, borderOpacity: tr.dash ? 0.75 : 1 }; if (tr.dash) o.borderDashArray = [3.5, 3.5];
+        const d = (tr.id === 'start' || tr.id === 'later') ? 'M ' + lp(x0, tr.y) + ' L ' + lp(x1, tr.y)
+          : 'M ' + lp(fork[0], fork[1]) + ' C ' + lp(fork[0] + 44, fork[1]) + ' ' + lp(x0 - 44, tr.y) + ' ' + lp(x0, tr.y) + ' L ' + lp(x1, tr.y) + ' C ' + lp(x1 + 70, tr.y) + ' ' + lp(join[0] - 60, join[1]) + ' ' + lp(join[0], join[1]);
+        P.path(d, ox, oy, o);
+        if (tr.id !== 'start' && tr.id !== 'later') { const lx3 = xs.length > 1 ? X((xs[xs.length - 2] + x1) / 2) : X(x0), ly3 = Y(tr.y) - (xs.length > 1 ? 6 : 13), w3 = P.width(tr.name, F.i, 8); names.push([tr.name, lx3, ly3, w3]); }
+      });
+      names.forEach(n => { P.rect(n[1] - n[3] / 2 - 2, n[2] - 7, n[3] + 4, 9, C.white); P.text(n[0], n[1], n[2], F.i, 8, C.muted, 'c'); });
+      // the stops
+      const isOn = k => marks.some(q => q.k === k);
+      all.forEach((s, i) => {
+        const x = X(s.x), y2 = Y(s.y), on = isOn(s.k), up = s.tr === 'later' && all.filter(z => z.tr === 'later').indexOf(s) % 2 === 1;
+        if (on) { P.dot(x, y2, 12.5, C.white, C.gold, 2.4); P.dot(x, y2, 8.2, C.green); } else P.dot(x, y2, 6.4, C.white, C.green, 1.5);
+        const lw3 = P.width(s.s, on ? F.b : F.r, 8.2); P.rect(x - lw3 / 2 - 1.5, (up ? y2 - 19 : y2 + (on ? 17 : 11)) - 0.5, lw3 + 3, 9.5, C.white);
+        P.text(s.s, x, up ? y2 - 11.5 : y2 + (on ? 24.5 : 18.5), on ? F.b : F.r, 8.2, on ? C.green : C.ink, 'c');
+      });
+      // "you are here" flags
+      const byStage = {}; marks.forEach(q => { (byStage[q.k] = byStage[q.k] || []).push(q.who); });
+      Object.keys(byStage).forEach(k => {
+        const s = all.find(z => z.k === k); if (!s) return; const x = X(s.x), y2 = Y(s.y), who = byStage[k].filter(Boolean), txt = who.length ? who.join(' and ') : 'You are here';
+        const tw = P.width(txt, F.b, 8.6), bw = tw + 12, bh = 15, by = y2 - 13 - 8 - bh, bx = Math.max(ox + 2, Math.min(x - bw / 2, ox + 700 * sx - bw - 2));
+        P.rrect(bx, by, bw, bh, 4, C.dark, null); P.path('M -4,0 L 4,0 L 0,6 Z', x, by + bh - 0.3, { color: P.hex(C.dark) }); P.text(txt, bx + 6, by + 10.4, F.b, 8.6, C.white);
+      });
+      const ay = cy0 + ch0 - m(5.2); P.line(X(24), ay - m(3.6), X(680), ay - m(3.6), C.line, 0.7);
+      P.text('20s', X(36), ay, F.r, 8, C.muted); P.text('40s', X(350), ay, F.r, 8, C.muted, 'c'); P.text('70s and beyond', X(664), ay, F.r, 8, C.muted, 'r');
+      // what this stop means
+      y = cy0 + ch0 + m(5);
+      const shown = Object.keys(byStage).map(k => all.find(z => z.k === k)).filter(Boolean).slice(0, 3);
+      if (shown.length) {
+        shown.forEach(s => {
+          const who = byStage[s.k].filter(Boolean), dl = P.wrap(s.d || '', F.r, 10.2, W - m(11)), hh = m(13.5) + dl.length * m(4.9) + m(2.5);
+          if (y + hh > ft - m(3)) return; card(P, y, hh);
+          tag(P, who.length ? who.join(' and ') : 'Your stage now', X0 + m(5.5), y + m(7)); P.text(s.l || s.s, X0 + m(5.5), y + m(13.2), F.h, 13.5, C.green);
+          P.lines(dl, X0 + m(5.5), y + m(18.4), F.r, 10.2, C.ink, m(4.9)); y += hh + m(3.5);
+        });
+      }
+      const close = P.wrap('Whichever path you are on, the plan is built around your next stop, and it changes when your life does.', F.r, 10.4, W);
+      if (y + close.length * m(5) + m(2) < ft - m(3)) P.lines(close, X0, y + m(5), F.r, 10.4, C.muted, m(5));
+    };
+
     /* ---------- last page: the plan, and who to call ---------- */
     const planPage = () => {
     pg = doc.addPage([m(210), PH]); P = pen(pg, L);
@@ -264,26 +317,6 @@
     const mh = m(57), passH = m(13.5) + P.wrap(PASS, F.r, 10.6, W - m(11)).length * m(5) + m(3);
     const floor = m(289) - (P.wrap(FINE2, F.r, 7.4, W).length - 1) * m(3.55) - m(4.4) - m(2.5);
     const below = (nh ? nh + m(4.5) : 0) + mh + m(4.5) + passH;
-
-    // milestone map: the full card when the rest of the page still fits under it, a slimmer one when it is tight, none when there is no room
-    const mp = spec.map && Array.isArray(spec.map.rows) ? spec.map : null;
-    if (mp) {
-      const here = mp.here || [], any = mp.rows.some(r => r.items.some(it => here.indexOf(it[0]) >= 0));
-      const rowH = m(8.2), fullH = m(15.5) + mp.rows.length * rowH + m(3.5), slimRow = m(7.2), slimH = m(4) + mp.rows.length * slimRow + m(2.6);
-      const mode = y + fullH + m(4.5) + below <= floor ? 'full' : y + slimH + m(4.5) + below <= floor ? 'slim' : '';
-      if (mode) {
-        const H = mode === 'full' ? fullH : slimH, top = mode === 'full' ? m(18.5) : m(4), rh = mode === 'full' ? rowH : slimRow;
-        card(P, y, H);
-        if (mode === 'full') { tag(P, any ? 'Where you are' : 'Every stage', X0 + m(5.5), y + m(8)); P.text(any ? 'Your milestones on the map' : 'The milestones I plan for', X0 + m(5.5), y + m(13.3), F.h, 13.5, C.ink); }
-        if (any && mode === 'full') { const lx2 = X0 + W - m(5.5), lw2 = P.text('You are here', lx2, y + m(8.2), F.b, 8, C.green, 'r'); P.rrect(lx2 - lw2 - m(6.5), y + m(5.2), m(5), m(3.8), m(1.6), C.green, null); }
-        mp.rows.forEach((r, ri) => {
-          const ry = y + top + ri * rh; P.text(r.name, X0 + m(5.5), ry + m(4), F.b, 7.6, C.muted);
-          let cx = X0 + m(41);
-          r.items.forEach(it => { const on = here.indexOf(it[0]) >= 0, lab = on && mode === 'slim' ? it[1] + ' \u2022 you are here' : it[1], tw = P.width(lab, on ? F.b : F.r, 8.2), cw = tw + m(5); if (cx + cw > X0 + W - m(5)) return; P.rrect(cx, ry, cw, m(6), m(2.6), on ? C.green : '#F3F0E8', on ? null : C.line); P.text(lab, cx + m(2.5), ry + m(4.15), on ? F.b : F.r, 8.2, on ? C.white : C.ink); cx += cw + m(1.8); });
-        });
-        y += H + m(4.5);
-      }
-    }
 
     if (notes.length) {
       notes.forEach((n, i) => {
@@ -319,6 +352,7 @@
 
     (spec.inv || []).forEach(investPage);
     coverPages(spec.cov);
+    if (doc.getPageCount()) mapPage();
     if (!doc.getPageCount()) throw new Error('There is nothing on file to report for this person.');
     planPage();
     const pw = String(spec.pw || '');
