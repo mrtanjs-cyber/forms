@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calendar">
+<title>Calendar</title>
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fbf3ec;--card:#fff;--ink:#35221d;--mut:#755d54;--line:#ecdccf;--out:#c8432b;--outb:#fde3dc;--dad:#0f6f68;--dadb:#d8f0ec;--nap:#6a4fa8;--napb:#e9e2f8;--home:#8a6a1f;--homeb:#fbeecb;--you:#44506e;--youb:#e2e6f1}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b1210;--card:#291c19;--ink:#fbefe8;--mut:#c9b0a5;--line:#46322c;--out:#ff9c86;--outb:#4d211a;--dad:#7fdcd0;--dadb:#123f3b;--nap:#cbb8fa;--napb:#38295a;--home:#f1cf7a;--homeb:#45350f;--you:#bcc9ec;--youb:#2b334b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Figtree,system-ui,sans-serif;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px 0}h1,h2,p{margin:0}.mut{color:var(--mut)}.sm{font-size:15px}[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:600;padding:0 16px}:focus-visible{outline:3px solid var(--dad);outline-offset:2px}
+#now{border-radius:22px;padding:18px 20px;margin-bottom:22px}#now h1{font-size:29px;line-height:1.12;font-weight:800}#now p{margin-top:6px;font-size:18px}
+.top{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:8px;text-align:center}.top button{padding:0;font-size:22px}h2{font-size:23px;font-weight:800;line-height:1.15}
+.tag{display:inline-block;border-radius:99px;padding:3px 12px;font-size:14.5px;font-weight:600;margin-top:8px}
+ol{list-style:none;margin:16px 0 0;padding:0}li{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;margin-bottom:6px}li time{padding-top:12px;font-size:15px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.b{border-radius:14px;padding:11px 14px;background:var(--c2)}.b b{display:block;color:var(--c1);line-height:1.25}.b span{font-size:15px}li.on .b{outline:3px solid var(--c1)}
+.out{--c1:var(--out);--c2:var(--outb)}.dad{--c1:var(--dad);--c2:var(--dadb)}.nap{--c1:var(--nap);--c2:var(--napb)}.home{--c1:var(--home);--c2:var(--homeb)}.you{--c1:var(--you);--c2:var(--youb)}
+.mo{margin-top:30px}.g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px}.g i{font-style:normal;text-align:center;font-size:14px;color:var(--mut)}
+.g button{min-height:58px;padding:4px 0;border-radius:12px;display:grid;align-content:center;justify-items:center;font-size:16px;line-height:1.15}.g button small{font-size:12.5px;font-weight:600;color:var(--mut)}.g button.o1{background:var(--outb);border-color:transparent}.g button.o1 small{color:var(--out)}.g button.o0{background:var(--dadb);border-color:transparent}.g button.o0 small{color:var(--dad)}.g button[aria-pressed=true]{outline:3px solid var(--ink)}.g button:disabled{background:none;border-color:transparent;opacity:.45;cursor:default}
+#ask{width:100%;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+<div id="lock"><h1 style="font-size:28px">Private calendar</h1><p id="lt" class="mut" style="margin-top:8px">Opening…</p></div>
+<div id="app" hidden>
+<section id="now" aria-live="polite"><h1 id="nh"></h1><p id="np"></p></section>
+<div class="top"><button id="pv" aria-label="Day before">‹</button><h2 id="dt"></h2><button id="nx" aria-label="Day after">›</button></div>
+<div style="text-align:center"><span class="tag" id="tag"></span><p id="note" class="sm" style="margin-top:8px"></p></div>
+<ol id="tl"></ol>
+<button id="ask">Ask Shiven to change this day</button>
+<div id="mo"></div>
+<p class="mut sm" id="up" style="margin-top:22px"></p>
+</div>
+</main>
+<script>
+const $=i=>document.getElementById(i),K='famcal',P=n=>String(n).padStart(2,'0'),ds=d=>d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate()),pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)},add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const tm=m=>{m=(m+1440)%1440;const h=Math.floor(m/60),k=m%60;return(h%12||12)+(k?':'+P(k):'')+(h<12?' am':' pm')},mins=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};
+let D,day;
+// Turns the meetings of one day into blocks, in minutes from midnight. R holds the routine, so it can change without touching this page.
+function blocks(d){const R=D.rules,m=[...((D.days[d]||{}).m||[])].sort((a,b)=>a.s.localeCompare(b.s)),o=[];
+ for(const x of m){const s=mins(x.s),a=s-R.travel,b=s+(x.len||R.len)+R.travel,l=o.at(-1);if(l&&a-l.b<60){l.b=b;l.m.push(x)}else o.push({a,b,m:[x]})}
+ const B=[],p=(a,b,k,t,n)=>{if(b>a)B.push({a,b,k,t,n})};let t=R.wake;
+ const dad=(a,b)=>p(a,b,'dad','Shiven has the baby','Your time to rest'),both=(a,b)=>p(a,b,'home','Both at home','');
+ if(!o.length){dad(t,t+180);both(t+180,840);dad(840,1020);both(1020,R.night)}else{
+  const e=Math.min(t+180,o[0].a-30);dad(t,e);both(e,o[0].a);
+  o.forEach((x,i)=>{const L=x.m.map(y=>tm(mins(y.s))).join(' and ');p(x.a,x.b,'out','Shiven is out','You have the baby. '+(x.m.length>1?'Meetings at ':'Meeting at ')+L+(x.m.some(y=>y.st!=='c')?' (tentative)':''));
+   const n=x.b+R.nap;p(x.b,n,'nap','Shiven takes a power nap','You have the baby for '+R.nap+' more minutes');const q=o[i+1]?o[i+1].a:R.night;if(o[i+1])dad(n,q);else{const h=Math.min(q,n+120);dad(n,h);both(h,q)}t=q})}
+ const last=B.at(-1).b,ns=Math.max(R.night,last);p(ns,R.swap,'dad','Shiven does the night feeds','Sleep early');p(R.swap,1440+R.wake,'you','Your turn for night feeds','Shiven sleeps');return B}
+const full=s=>pd(s).toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'}),has=d=>d>=D.from&&d<=D.to;
+function draw(){const n=new Date(),t=ds(n),mm=n.getHours()*60+n.getMinutes(),early=mm<D.rules.wake,ref=early?add(t,-1):t,cm=early?mm+1440:mm;
+ const c=has(ref)&&blocks(ref).find(b=>cm>=b.a&&cm<b.b),N=$('now');N.className=c?c.k:'home';N.style.background='var(--c2)';
+ if(c){$('nh').textContent=c.t;$('np').textContent=(c.k==='out'?'Home by ':'Until ')+tm(c.b)+'. '+(c.k==='out'?'You have the baby.':c.n+(c.n?'.':''))}
+ else{const w=Math.round((pd(D.from)-pd(t))/864e5);$('nh').textContent=w>0?(w===1?'Starts tomorrow':'Starts in '+w+' days'):early?'Have a rest':'This plan has ended';$('np').textContent=w>0?'First day: '+full(D.from)+'.':''}
+ const B=blocks(day),I=D.days[day]||{},M=I.m||[];$('dt').textContent=(day===t?'Today, ':'')+full(day);$('pv').disabled=day<=D.from;$('nx').disabled=day>=D.to;
+ const tg=$('tag');tg.className='tag '+(M.length?'out':'dad');tg.style.cssText='background:var(--c2);color:var(--c1)';tg.textContent=M.length?(M.length===1?'1 meeting':M.length+' meetings')+(M.every(x=>x.st==='c')?', confirmed':M.some(x=>x.st==='c')?', some confirmed':', tentative'):'Home all day';$('note').textContent=I.n||'';
+ $('tl').replaceChildren(...B.map(b=>{const l=document.createElement('li');l.className=b.k+(day===ref&&cm>=b.a&&cm<b.b?' on':'');const a=document.createElement('time');a.textContent=tm(b.a);const x=document.createElement('div');x.className='b';const h=document.createElement('b');h.textContent=b.t;const s=document.createElement('span');s.textContent=(b.k==='out'?'Home by '+tm(b.b)+'. ':'')+b.n;x.append(h,s);l.append(a,x);return l}));
+ const mo=[];for(let y=pd(D.from.slice(0,7)+'-01');ds(y)<=D.to;y.setMonth(y.getMonth()+1))mo.push(new Date(y));
+ $('mo').replaceChildren(...mo.map(y=>{const w=document.createElement('section');w.className='mo';const h=document.createElement('h2');h.textContent=y.toLocaleDateString('en-SG',{month:'long',year:'numeric'});const g=document.createElement('div');g.className='g';for(const s of ['S','M','T','W','T','F','S']){const i=document.createElement('i');i.textContent=s;g.append(i)}
+  for(let i=0;i<y.getDay();i++)g.append(document.createElement('span'));const L=new Date(y.getFullYear(),y.getMonth()+1,0).getDate();
+  for(let i=1;i<=L;i++){const s=ds(new Date(y.getFullYear(),y.getMonth(),i)),b=document.createElement('button'),k=((D.days[s]||{}).m||[]).length;b.append(String(i));if(has(s)){const q=document.createElement('small');q.textContent=k?k+' out':'Home';b.append(q);b.className=k?'o1':'o0';b.setAttribute('aria-label',full(s)+', '+(k?k+' meetings':'home all day'));b.onclick=()=>{day=s;draw();$('dt').scrollIntoView({behavior:'smooth',block:'center'})}}else b.disabled=true;b.setAttribute('aria-pressed',s===day);g.append(b)}
+  w.append(h,g);return w}));
+ $('up').textContent='Updated '+D.updated+'. Tentative means the time is kept, but nobody has been booked yet.'}
+$('pv').onclick=()=>{day=add(day,-1);draw()};$('nx').onclick=()=>{day=add(day,1);draw()};
+$('ask').onclick=()=>open('https://wa.me/?text='+encodeURIComponent('Can we change '+full(day)+'? I need you home at '),'_blank','noopener');
+const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function load(){let k=(location.hash.match(/^#k=([\w-]{43})$/)||[])[1];try{if(k)localStorage.setItem(K,k);else k=localStorage.getItem(K)}catch(e){}
+ if(!k){$('lt').textContent='Open this with the private link Shiven sent you. After that, this address works on your phone by itself.';return}
+ try{const r=await fetch('data.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();let x;try{const key=await crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,['decrypt']);x=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(j.iv)},key,b64(j.d))}catch(e){$('lt').textContent='This link does not open the calendar any more. Ask Shiven for the new one.';$('lock').hidden=false;$('app').hidden=true;return}
+  D=JSON.parse(new TextDecoder().decode(x));if(!day){const t=ds(new Date());day=t<D.from?D.from:t>D.to?D.to:t}$('lock').hidden=true;$('app').hidden=false;draw()}catch(e){if(!D)$('lt').textContent='No connection. Try again in a moment.'}}
+load();setInterval(()=>D&&draw(),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});addEventListener('hashchange',load);
+</script>
+</body>
+</html>
