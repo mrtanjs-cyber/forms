@@ -24,6 +24,7 @@ ol{list-style:none;margin:16px 0 0;padding:0}li{display:grid;grid-template-colum
 .out{--c1:var(--out);--c2:var(--outb)}.dad{--c1:var(--dad);--c2:var(--dadb)}.nap{--c1:var(--nap);--c2:var(--napb)}.home{--c1:var(--home);--c2:var(--homeb)}.mum{--c1:var(--you);--c2:var(--youb)}
 .mo{margin-top:30px}.g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px}.g i{font-style:normal;text-align:center;font-size:14px;color:var(--mut)}
 .g button{min-height:58px;padding:4px 0;border-radius:12px;display:grid;align-content:center;justify-items:center;font-size:16px;line-height:1.15}.g button small{font-size:12.5px;font-weight:600;color:var(--mut)}.g button.o1{background:#c22f1c;color:#fff;border-color:transparent}.g button.o1 small{color:#fff}.g button.o0{background:var(--dadb);border-color:transparent}.g button.o0 small{color:var(--dad)}.g button[aria-pressed=true]{outline:3px solid var(--ink)}.g button:disabled{background:none;border-color:transparent;opacity:.45;cursor:default}
+#note{list-style:none;margin:12px 0 0;padding:0;font-size:15px;color:var(--mut);display:grid;gap:3px}#note li{display:block;margin:0}
 #ask{width:100%;margin-top:14px}
 </style>
 </head>
@@ -33,7 +34,7 @@ ol{list-style:none;margin:16px 0 0;padding:0}li{display:grid;grid-template-colum
 <div id="app" hidden>
 <section id="now" aria-live="polite"><h1 id="nh"></h1><p id="np"></p></section>
 <div class="top"><button id="pv" aria-label="Day before">‹</button><h2 id="dt"></h2><button id="nx" aria-label="Day after">›</button></div>
-<div style="text-align:center"><span class="tag" id="tag"></span><p id="note" class="sm" style="margin-top:8px"></p></div>
+<div style="text-align:center"><span class="tag" id="tag"></span><ul id="note"></ul></div>
 <ol id="tl"></ol>
 <button id="ask">Ask Shiven to change this day</button>
 <div id="mo"></div>
@@ -52,19 +53,24 @@ function blocks(d){const R=D.rules,m=[...((D.days[d]||{}).m||[])].sort((a,b)=>a.
  const f0=o.length?o[0].a:9999,up=Math.min(R.up,f0-60);p(R.wake,up,'mum','Your mum has the baby','Shiven sleeps until '+(up===R.up?'lunch':tm(up))+'. You can rest too');let t=up;
  const dad=(a,b)=>p(a,b,'dad','Shiven has the baby','Your time to rest');
  if(f0>=R.sleepEnd+30){both(t,R.sleep,'Lunch together');p(R.sleep,R.sleepEnd,'nap','Shiven sleeps','His main sleep. You have the baby');t=R.sleepEnd}
- o.forEach((x,i)=>{if(i===0){if(t===R.sleepEnd)dad(t,x.a);else both(t,x.a,x.a>R.up+30?'Lunch together':'')}const L=x.m.map(y=>tm(mins(y.s))).join(' and ');p(x.a,x.b,'out','Shiven is out','You have the baby. '+(x.m.length>1?'Meetings at ':'Meeting at ')+L);t=x.b;
+ o.forEach((x,i)=>{if(i===0){if(t===R.sleepEnd)dad(t,x.a);else both(t,x.a,x.a>=R.up+30?'Lunch together':'')}const L=x.m.map(y=>tm(mins(y.s))).join(' and ');p(x.a,x.b,'out','Shiven is out','You have the baby. '+(x.m.length>1?'Meetings at ':'Meeting at ')+L);t=x.b;
   if(o[i+1]){p(t,o[i+1].a,'nap','Shiven sleeps','You have the baby until he goes out again');t=o[i+1].a}else if(t<=R.early){p(t,R.napEnd,'nap','Shiven sleeps','You have the baby');t=R.napEnd}});
  if(t<R.dinner){dad(t,R.dinner);t=R.dinner}
  if(t<R.dinnerEnd){both(t,R.dinnerEnd,'Dinner together');t=R.dinnerEnd}
  if(t<R.night){if(o.length&&t===R.dinnerEnd)p(t,R.night,'nap','Shiven sleeps before the night','You have the baby');else both(t,R.night,t>R.dinnerEnd?'Dinner together':'')}
- p(Math.max(t,R.night),1440+R.wake,'dad','Shiven has the baby all night','Sleep well');return B}
+ const n0=Math.max(t,R.night);if((R.share||[]).includes(pd(d).getDay())){p(n0,R.swap,'dad','Shiven has the baby','Sleep well until '+tm(R.swap));p(R.swap,1440+R.wake,'you','Your turn with the baby','Shiven sleeps. Your mum takes over at '+tm(R.wake))}else p(n0,1440+R.wake,'dad','Shiven has the baby all night','Sleep well');return B}
+// Short facts for the day: possible meeting times, shared night, market opening, how he travels.
+function facts(d){const R=D.rules,w=pd(d).getDay(),I=D.days[d]||{},M=I.m||[],F=[];if(I.n)F.push(I.n);
+ const of=I.n?[]:((R.offer||{})[w]||[]).filter(x=>!M.some(y=>y.s===x));if(of.length)F.push((M.length?'Another meeting could be at ':'A meeting could be booked at ')+of.map(x=>tm(mins(x))).join(' or '));else if(!M.length&&!I.n)F.push('Kept free, no meetings');
+ if(M.length)F.push('Shiven takes a Grab, no driving after a night awake');
+ const mk=(R.market||[]).filter(x=>x[0]<=d).pop();F.push(w===0||w===6||(R.closed||[]).includes(d)?'US market closed tonight':'US market opens at '+tm(mk[1]));if((R.share||[]).includes(w))F.push('Shared night: you swap at '+tm(R.swap));return F}
 const full=s=>pd(s).toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'}),has=d=>d>=D.from&&d<=D.to;
 function draw(){const n=new Date(),t=ds(n),mm=n.getHours()*60+n.getMinutes(),early=mm<D.rules.wake,ref=early?add(t,-1):t,cm=early?mm+1440:mm;
  const c=has(ref)&&blocks(ref).find(b=>cm>=b.a&&cm<b.b),N=$('now');N.className=c?c.k:'home';N.style.background='var(--c2)';
  if(c){$('nh').textContent=c.t;$('np').textContent=(c.k==='out'?'Home by ':'Until ')+tm(c.b)+'. '+(c.k==='out'?'You have the baby.':c.n+(c.n?'.':''))}
  else{const w=Math.round((pd(D.from)-pd(t))/864e5);$('nh').textContent=w>0?(w===1?'Starts tomorrow':'Starts in '+w+' days'):early?'Have a rest':'This plan has ended';$('np').textContent=w>0?'First day: '+full(D.from)+'.':''}
  const B=blocks(day),I=D.days[day]||{},M=I.m||[];$('dt').textContent=(day===t?'Today, ':'')+full(day);$('pv').disabled=day<=D.from;$('nx').disabled=day>=D.to;
- const tg=$('tag');tg.className='tag '+(M.length?'out':'dad');tg.style.cssText='background:var(--c2);color:var(--c1)';tg.textContent=M.length?(M.length===1?'1 meeting':M.length+' meetings')+(M.every(x=>x.st==='c')?', confirmed':M.some(x=>x.st==='c')?', some confirmed':', tentative'):'Free, home all day';$('note').textContent=I.n||'';
+ const tg=$('tag');tg.className='tag '+(M.length?'out':'dad');tg.style.cssText='background:var(--c2);color:var(--c1)';tg.textContent=M.length?(M.length===1?'1 meeting':M.length+' meetings')+(M.every(x=>x.st==='c')?', confirmed':M.some(x=>x.st==='c')?', some confirmed':', tentative'):'Free, home all day';$('note').replaceChildren(...facts(day).map(x=>{const l=document.createElement('li');l.textContent=x;return l}));
  $('tl').replaceChildren(...B.map(b=>{const l=document.createElement('li');l.className=b.k+(day===ref&&cm>=b.a&&cm<b.b?' on':'');const a=document.createElement('time');a.textContent=tm(b.a);const x=document.createElement('div');x.className='b';const h=document.createElement('b');h.textContent=b.t;const s=document.createElement('span');s.textContent=(b.k==='out'?'Home by '+tm(b.b)+'. ':'')+b.n;x.append(h,s);l.append(a,x);return l}));
  const mo=[];for(let y=pd(D.from.slice(0,7)+'-01');ds(y)<=D.to;y.setMonth(y.getMonth()+1))mo.push(new Date(y));
  $('mo').replaceChildren(...mo.map(y=>{const w=document.createElement('section');w.className='mo';const h=document.createElement('h2');h.textContent=y.toLocaleDateString('en-SG',{month:'long',year:'numeric'});const g=document.createElement('div');g.className='g';for(const s of ['S','M','T','W','T','F','S']){const i=document.createElement('i');i.textContent=s;g.append(i)}
