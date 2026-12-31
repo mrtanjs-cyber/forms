@@ -48,8 +48,8 @@ let D,day;
 function blocks(d){const R=D.rules,m=[...((D.days[d]||{}).m||[])].sort((a,b)=>a.s.localeCompare(b.s)),o=[];
  for(const x of m){const s=mins(x.s),a=s-R.travel,b=s+(x.len||R.len)+R.travel,l=o.at(-1);if(l&&a-l.b<60){l.b=b;l.m.push(x)}else o.push({a,b,m:[x]})}
  const B=[],p=(a,b,k,t,n)=>{if(b>a)B.push({a,b,k,t,n})},both=(a,b,n='')=>p(a,b,'home','Both at home',n);
- // His mum has the baby in the morning while he sleeps until lunch. Free afternoon: main sleep. Meeting day: he sleeps after dinner instead. He has the baby all night.
- const f0=o.length?o[0].a:9999,up=Math.min(R.up,f0-60);p(R.wake,up,'mum',"Shiven's mum has the baby",'Shiven sleeps until '+(up===R.up?'lunch':tm(up))+'. You can rest too');let t=up;
+ // Her mum has the baby in the morning while he sleeps until lunch. Free afternoon: main sleep. Meeting day: he sleeps after dinner instead. He has the baby all night.
+ const f0=o.length?o[0].a:9999,up=Math.min(R.up,f0-60);p(R.wake,up,'mum','Your mum has the baby','Shiven sleeps until '+(up===R.up?'lunch':tm(up))+'. You can rest too');let t=up;
  const dad=(a,b)=>p(a,b,'dad','Shiven has the baby','Your time to rest');
  if(f0>=R.sleepEnd+30){both(t,R.sleep,'Lunch together');p(R.sleep,R.sleepEnd,'nap','Shiven sleeps','His main sleep. You have the baby');t=R.sleepEnd}
  o.forEach((x,i)=>{if(i===0){if(t===R.sleepEnd)dad(t,x.a);else both(t,x.a,x.a>R.up+30?'Lunch together':'')}const L=x.m.map(y=>tm(mins(y.s))).join(' and ');p(x.a,x.b,'out','Shiven is out','You have the baby. '+(x.m.length>1?'Meetings at ':'Meeting at ')+L);t=x.b;
