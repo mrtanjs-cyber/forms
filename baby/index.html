@@ -55,8 +55,8 @@ nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid va
 const $=i=>document.getElementById(i),A='ask first';
 const LIST={bag:[
 ['Papers',[['NRIC, mum'],['NRIC, dad'],['Appointment booklet'],['Admission letter or form'],['Marriage certificate','The original'],['Insurance papers','Letter of guarantee, if you have one'],['Receipts from check-ups','For the MediSave claim'],['Card for the deposit']]],
-['Mum',[['Cardigan','Delivery rooms are cold'],['Socks'],['Room slippers'],['Front-opening nightdress',A],['Nursing bras'],['Breast pads'],['Maternity pads',A],['Disposable underwear',A],['Toiletries and hair ties'],['Glasses or contact lenses'],['Lip balm'],['Water bottle with a straw'],['Phone charger, long cable'],['Going-home outfit','Loose and comfortable']]],
-['Baby',[['Going-home clothes, two sets','In case he spits up on the first'],['Mittens, booties and hat'],['Swaddle or light blanket'],['Nappies and wipes',A],['Car seat, already fitted']]],
+['Mum',[['Cardigan','Delivery rooms are cold'],['Socks'],['Room slippers'],['Nightdress or pyjamas',A],['Comfortable bras'],0,['Maternity pads',A],['Disposable underwear',A],['Toiletries and hair ties'],['Glasses or contact lenses'],['Lip balm'],['Water bottle with a straw'],['Phone charger, long cable'],['Going-home outfit','Loose and comfortable']]],
+['Baby',[['Going-home clothes, two sets','In case he spits up on the first'],['Mittens, booties and hat'],['Swaddle or light blanket'],['Nappies and wipes',A],['Car seat, already fitted'],['Formula milk','Ask if the hospital gives it, or if you bring your own'],['Bottles and teats',A]]],
 ['Dad',[['Change of clothes'],['Jacket'],['Toiletries'],['Snacks and water'],['Power bank and charger'],['Some cash']]]],
 go:[['Bring',[['Both NRICs and the papers'],['The hospital bag'],['Phones and chargers'],['Any medicine she takes'],['Car seat in the car']]],
 ['Chinese customs',[['Flask of warm water','So she does not have to drink it cold'],['Red date tea in a flask','Ask the doctor or midwife first'],['Long sleeves, long socks and a hat','To keep her warm on the way home'],['Something red for the baby','A small red item, kept away from his face and neck'],['Red packets','For helpers or family, if your elders follow this'],['Write down the exact birth time','For choosing his name and 八字']]],
@@ -65,8 +65,8 @@ after:[['First weeks',[['Register the birth on LifeSG','Within 42 days. The fee 
 const KEY='babybag1';let D={t:{},add:{},rm:{},num:'',born:''};try{D={...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
 let view='bag',ed=false,tt;
-// ids: view + section index + item index; added items carry their own text
-const items=(v,si)=>LIST[v][si][1].map((x,i)=>({id:v+si+'.'+i,t:x[0],n:x[1]})).filter(x=>!D.rm[x.id]).concat((D.add[v+si]||[]).map(x=>({id:x.id,t:x.t,own:1})));
+// ids: view + section index + item index, so a removed item leaves a 0 in its place; added items carry their own text
+const items=(v,si)=>LIST[v][si][1].map((x,i)=>x&&{id:v+si+'.'+i,t:x[0],n:x[1]}).filter(x=>x&&!D.rm[x.id]).concat((D.add[v+si]||[]).map(x=>({id:x.id,t:x.t,own:1})));
 const all=v=>LIST[v].flatMap((_,i)=>items(v,i));
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const tick=(ids,on,name)=>{for(const i of ids)if(on)D.t[i]=1;else delete D.t[i];save();draw();if(name&&(view==='bag'||view==='ready')){$('to').firstChild.textContent=name+(on?' moved to Prepared':' moved to To prepare');$('to').lastChild.onclick=()=>{tick(ids,!on);$('to').hidden=true};$('to').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('to').hidden=true,5000)}};
