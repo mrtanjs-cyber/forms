@@ -48,13 +48,16 @@ let D,day;
 function blocks(d){const R=D.rules,m=[...((D.days[d]||{}).m||[])].sort((a,b)=>a.s.localeCompare(b.s)),o=[];
  for(const x of m){const s=mins(x.s),a=s-R.travel,b=s+(x.len||R.len)+R.travel,l=o.at(-1);if(l&&a-l.b<60){l.b=b;l.m.push(x)}else o.push({a,b,m:[x]})}
  const B=[],p=(a,b,k,t,n)=>{if(b>a)B.push({a,b,k,t,n})},both=(a,b,n='')=>p(a,b,'home','Both at home',n);
- // Morning: his mum has the baby and he sleeps. Night: he has the baby until his mum takes over again.
- const up=Math.min(R.up,o.length?o[0].a-60:R.up);p(R.wake,up,'mum',"Shiven's mum has the baby",'Shiven sleeps. You can rest too');let t=up;
- o.forEach((x,i)=>{both(t,x.a);const L=x.m.map(y=>tm(mins(y.s))).join(' and ');p(x.a,x.b,'out','Shiven is out','You have the baby. '+(x.m.length>1?'Meetings at ':'Meeting at ')+L);t=x.b;
-  if(o[i+1]){p(t,o[i+1].a,'nap','Shiven rests','You have the baby until he goes out again');t=o[i+1].a}else if(t+R.nap<=R.rest){p(t,t+R.nap,'nap','Shiven takes a power nap','You have the baby for '+R.nap+' more minutes');t+=R.nap}});
- if(t<R.rest){if(o.length)p(t,R.rest,'dad','Shiven has the baby','Your time to rest');else both(t,R.rest);t=R.rest}
- if(t<R.dinner){p(t,R.dinner,'nap','Shiven rests before the night','You have the baby');t=R.dinner}
- both(t,R.night,'Dinner together');p(Math.max(t,R.night),1440+R.wake,'dad','Shiven has the baby all night','Sleep well');return B}
+ // His mum has the baby in the morning while he sleeps until lunch. Free afternoon: main sleep. Meeting day: he sleeps after dinner instead. He has the baby all night.
+ const f0=o.length?o[0].a:9999,up=Math.min(R.up,f0-60);p(R.wake,up,'mum',"Shiven's mum has the baby",'Shiven sleeps until '+(up===R.up?'lunch':tm(up))+'. You can rest too');let t=up;
+ const dad=(a,b)=>p(a,b,'dad','Shiven has the baby','Your time to rest');
+ if(f0>=R.sleepEnd+30){both(t,R.sleep,'Lunch together');p(R.sleep,R.sleepEnd,'nap','Shiven sleeps','His main sleep. You have the baby');t=R.sleepEnd}
+ o.forEach((x,i)=>{if(i===0){if(t===R.sleepEnd)dad(t,x.a);else both(t,x.a,x.a>R.up+30?'Lunch together':'')}const L=x.m.map(y=>tm(mins(y.s))).join(' and ');p(x.a,x.b,'out','Shiven is out','You have the baby. '+(x.m.length>1?'Meetings at ':'Meeting at ')+L);t=x.b;
+  if(o[i+1]){p(t,o[i+1].a,'nap','Shiven sleeps','You have the baby until he goes out again');t=o[i+1].a}else if(t<=R.early){p(t,R.napEnd,'nap','Shiven sleeps','You have the baby');t=R.napEnd}});
+ if(t<R.dinner){dad(t,R.dinner);t=R.dinner}
+ if(t<R.dinnerEnd){both(t,R.dinnerEnd,'Dinner together');t=R.dinnerEnd}
+ if(t<R.night){if(o.length&&t===R.dinnerEnd)p(t,R.night,'nap','Shiven sleeps before the night','You have the baby');else both(t,R.night,t>R.dinnerEnd?'Dinner together':'')}
+ p(Math.max(t,R.night),1440+R.wake,'dad','Shiven has the baby all night','Sleep well');return B}
 const full=s=>pd(s).toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'}),has=d=>d>=D.from&&d<=D.to;
 function draw(){const n=new Date(),t=ds(n),mm=n.getHours()*60+n.getMinutes(),early=mm<D.rules.wake,ref=early?add(t,-1):t,cm=early?mm+1440:mm;
  const c=has(ref)&&blocks(ref).find(b=>cm>=b.a&&cm<b.b),N=$('now');N.className=c?c.k:'home';N.style.background='var(--c2)';
