@@ -21,7 +21,7 @@ button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border-radius:1
 .tag{display:inline-block;border-radius:99px;padding:3px 12px;font-size:14.5px;font-weight:600;margin-top:8px}
 ol{list-style:none;margin:16px 0 0;padding:0}li{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;margin-bottom:6px}li time{padding-top:12px;font-size:15px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
 .b{border-radius:14px;padding:11px 14px;background:var(--c2)}.b b{display:block;color:var(--c1);line-height:1.25}.b span{font-size:15px}li.on .b{outline:3px solid var(--c1)}
-.out{--c1:var(--out);--c2:var(--outb)}.dad{--c1:var(--dad);--c2:var(--dadb)}.nap{--c1:var(--nap);--c2:var(--napb)}.home{--c1:var(--home);--c2:var(--homeb)}.you{--c1:var(--you);--c2:var(--youb)}
+.out{--c1:var(--out);--c2:var(--outb)}.dad{--c1:var(--dad);--c2:var(--dadb)}.nap{--c1:var(--nap);--c2:var(--napb)}.home{--c1:var(--home);--c2:var(--homeb)}.mum{--c1:var(--you);--c2:var(--youb)}
 .mo{margin-top:30px}.g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px}.g i{font-style:normal;text-align:center;font-size:14px;color:var(--mut)}
 .g button{min-height:58px;padding:4px 0;border-radius:12px;display:grid;align-content:center;justify-items:center;font-size:16px;line-height:1.15}.g button small{font-size:12.5px;font-weight:600;color:var(--mut)}.g button.o1{background:#c22f1c;color:#fff;border-color:transparent}.g button.o1 small{color:#fff}.g button.o0{background:var(--dadb);border-color:transparent}.g button.o0 small{color:var(--dad)}.g button[aria-pressed=true]{outline:3px solid var(--ink)}.g button:disabled{background:none;border-color:transparent;opacity:.45;cursor:default}
 #ask{width:100%;margin-top:14px}
@@ -47,13 +47,14 @@ let D,day;
 // Turns the meetings of one day into blocks, in minutes from midnight. R holds the routine, so it can change without touching this page.
 function blocks(d){const R=D.rules,m=[...((D.days[d]||{}).m||[])].sort((a,b)=>a.s.localeCompare(b.s)),o=[];
  for(const x of m){const s=mins(x.s),a=s-R.travel,b=s+(x.len||R.len)+R.travel,l=o.at(-1);if(l&&a-l.b<60){l.b=b;l.m.push(x)}else o.push({a,b,m:[x]})}
- const B=[],p=(a,b,k,t,n)=>{if(b>a)B.push({a,b,k,t,n})};let t=R.wake;
- const dad=(a,b)=>p(a,b,'dad','Shiven has the baby','Your time to rest'),both=(a,b)=>p(a,b,'home','Both at home','');
- if(!o.length){dad(t,t+180);both(t+180,840);dad(840,1020);both(1020,R.night)}else{
-  const e=Math.min(t+180,o[0].a-30);dad(t,e);both(e,o[0].a);
-  o.forEach((x,i)=>{const L=x.m.map(y=>tm(mins(y.s))).join(' and ');p(x.a,x.b,'out','Shiven is out','You have the baby. '+(x.m.length>1?'Meetings at ':'Meeting at ')+L+(x.m.some(y=>y.st!=='c')?' (tentative)':''));
-   const n=x.b+R.nap;p(x.b,n,'nap','Shiven takes a power nap','You have the baby for '+R.nap+' more minutes');const q=o[i+1]?o[i+1].a:R.night;if(o[i+1])dad(n,q);else{const h=Math.min(q,n+120);dad(n,h);both(h,q)}t=q})}
- const last=B.at(-1).b,ns=Math.max(R.night,last);p(ns,R.swap,'dad','Shiven does the night feeds','Sleep early');p(R.swap,1440+R.wake,'you','Your turn for night feeds','Shiven sleeps');return B}
+ const B=[],p=(a,b,k,t,n)=>{if(b>a)B.push({a,b,k,t,n})},both=(a,b,n='')=>p(a,b,'home','Both at home',n);
+ // Morning: his mum has the baby and he sleeps. Night: he has the baby until his mum takes over again.
+ const up=Math.min(R.up,o.length?o[0].a-60:R.up);p(R.wake,up,'mum',"Shiven's mum has the baby",'Shiven sleeps. You can rest too');let t=up;
+ o.forEach((x,i)=>{both(t,x.a);const L=x.m.map(y=>tm(mins(y.s))).join(' and ');p(x.a,x.b,'out','Shiven is out','You have the baby. '+(x.m.length>1?'Meetings at ':'Meeting at ')+L);t=x.b;
+  if(o[i+1]){p(t,o[i+1].a,'nap','Shiven rests','You have the baby until he goes out again');t=o[i+1].a}else if(t+R.nap<=R.rest){p(t,t+R.nap,'nap','Shiven takes a power nap','You have the baby for '+R.nap+' more minutes');t+=R.nap}});
+ if(t<R.rest){if(o.length)p(t,R.rest,'dad','Shiven has the baby','Your time to rest');else both(t,R.rest);t=R.rest}
+ if(t<R.dinner){p(t,R.dinner,'nap','Shiven rests before the night','You have the baby');t=R.dinner}
+ both(t,R.night,'Dinner together');p(Math.max(t,R.night),1440+R.wake,'dad','Shiven has the baby all night','Sleep well');return B}
 const full=s=>pd(s).toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'}),has=d=>d>=D.from&&d<=D.to;
 function draw(){const n=new Date(),t=ds(n),mm=n.getHours()*60+n.getMinutes(),early=mm<D.rules.wake,ref=early?add(t,-1):t,cm=early?mm+1440:mm;
  const c=has(ref)&&blocks(ref).find(b=>cm>=b.a&&cm<b.b),N=$('now');N.className=c?c.k:'home';N.style.background='var(--c2)';
