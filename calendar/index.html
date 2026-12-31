@@ -59,8 +59,8 @@ function blocks(d){const R=D.rules,ph=phase(d),W=who[ph],m=[...((D.days[d]||{}).
  // Her mum has the baby in the morning while he sleeps until lunch. Free afternoon: main sleep. Meeting day: he sleeps after dinner instead. He has the baby all night.
  const f0=o.length?o[0].a:9999,up=Math.min(R.up,f0-60);p(R.wake,up,'mum','Grandma has the baby','Shiven sleeps until '+(up===R.up?'lunch':tm(up))+'. Mummy rests');let t=up;
  const dad=(a,b)=>p(a,b,'dad','Shiven has the baby','Mummy rests');
- if(f0>=R.sleepEnd+30){both(t,R.sleep,'Lunch together');p(R.sleep,R.sleepEnd,'nap','Shiven sleeps','His main sleep. '+W);t=R.sleepEnd}
- o.forEach((x,i)=>{if(i===0){if(t===R.sleepEnd)dad(t,x.a);else both(t,x.a,x.a>=R.up+30?'Lunch together':'')}const L=x.m.map(y=>tm(mins(y.s))).join(' and ');p(x.a,x.b,'out','Shiven is out',W+'. '+(x.m.length>1?'Meetings at ':'Meeting at ')+L);t=x.b;
+ let sl=0;if(f0>=R.sleep+150){sl=1;const e=Math.min(R.sleepEnd,f0-30);both(t,R.sleep,'Lunch together');p(R.sleep,e,'nap','Shiven sleeps',(e===R.sleepEnd?'His main sleep. ':'')+W);t=e}
+ o.forEach((x,i)=>{if(i===0){if(sl){if(x.a-t>30)dad(t,x.a);else both(t,x.a,'Shiven gets ready')}else both(t,x.a,x.a>=R.up+30?'Lunch together':'')}const L=x.m.map(y=>tm(mins(y.s))).join(' and ');p(x.a,x.b,'out','Shiven is out',W+'. '+(x.m.length>1?'Meetings at ':'Meeting at ')+L);t=x.b;
   if(o[i+1]){p(t,o[i+1].a,'nap','Shiven sleeps',W+(ph==='rest'?'':' until he goes out again'));t=o[i+1].a}else if(t<=R.early){p(t,R.napEnd,'nap','Shiven sleeps',W);t=R.napEnd}});
  if(t<R.dinner){dad(t,R.dinner);t=R.dinner}
  if(t<R.dinnerEnd){both(t,R.dinnerEnd,'Dinner together');t=R.dinnerEnd}
@@ -68,7 +68,7 @@ function blocks(d){const R=D.rules,ph=phase(d),W=who[ph],m=[...((D.days[d]||{}).
  const n0=Math.max(t,R.night);if(ph==='normal'&&(R.share||[]).includes(pd(d).getDay())){p(n0,R.swap,'dad','Shiven has the baby','Mummy sleeps until '+tm(R.swap));p(R.swap,1440+R.wake,'you','Mummy has the baby','Shiven sleeps. Grandma takes over at '+tm(R.wake))}else p(n0,1440+R.wake,'dad','Shiven has the baby all night','Mummy sleeps');return B}
 // Short facts for the day: possible meeting times, shared night, market opening, how he travels.
 function facts(d){const R=D.rules,w=pd(d).getDay(),I=D.days[d]||{},M=I.m||[],F=[],ph=phase(d),N=dayNo(d);if(D.born&&ph==='rest')F.push('Day '+N+' of '+R.rest+', Mummy\u2019s rest month. She helps only if she feels like it');if(D.born&&ph==='ease')F.push('Day '+N+'. Mummy starts helping slowly, together with Grandma');if(I.n)F.push(I.n);
- const of=I.n||d<R.meetFrom?[]:((d<=R.gentle&&(R.offer1||{})[w])||(R.offer||{})[w]||[]).filter(x=>!M.some(y=>y.s===x));if(d>=R.meetFrom&&d<=R.gentle)F.push('Gentle first week back, one meeting a day at most');if(of.length)F.push((M.length?'Another meeting could be at ':'A meeting could be booked at ')+of.map(x=>tm(mins(x))).join(' or '));else if(!M.length&&!I.n)F.push('Kept free, no meetings');
+ const mx=I.n||d<R.meetFrom?0:Math.min((R.max||{})[w]||0,d<=R.gentle?1:9),lf=mx-M.length;if(d>=R.meetFrom&&d<=R.gentle)F.push('Gentle first week back, one meeting a day at most');if(lf>0)F.push((M.length?lf+' more appointment possible':lf===1?'1 appointment possible':'Up to '+lf+' appointments possible')+', '+tm(R.apFrom)+' to '+tm(R.apTo));else if(!M.length&&!I.n)F.push('Kept free, no meetings');
  if(M.length)F.push('Shiven takes a Grab, no driving after a night awake');
  const mk=(R.market||[]).filter(x=>x[0]<=d).pop();F.push(w===0||w===6||(R.closed||[]).includes(d)?'US market closed tonight':'US market opens at '+tm(mk[1]));if(ph==='normal'&&(R.share||[]).includes(w))F.push('Shared night: swap at '+tm(R.swap));return F}
 const full=s=>pd(s).toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'}),has=d=>d>=D.from&&d<=D.to;
