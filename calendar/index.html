@@ -29,7 +29,7 @@ ol{list-style:none;margin:16px 0 0;padding:0}li{display:grid;grid-template-colum
 </head>
 <body>
 <main>
-<div id="lock"><h1 style="font-size:28px">Private calendar</h1><p id="lt" class="mut" style="margin-top:8px">Opening…</p></div>
+<div id="lock"><h1 style="font-size:28px">Private calendar</h1><p id="lt" class="mut" style="margin-top:8px">Opening…</p><form id="wf" hidden style="margin-top:18px"><label for="wi" class="sm" style="font-weight:600">The three words</label><input id="wi" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" required style="display:block;width:100%;font:inherit;font-size:20px;min-height:52px;padding:8px 14px;margin:6px 0 10px;border-radius:14px;border:1.5px solid var(--mut);background:var(--card);color:var(--ink)"><button id="wb" style="width:100%;background:var(--dad);color:var(--bg);border-color:var(--dad)">Open calendar</button></form></div>
 <div id="app" hidden>
 <section id="now" aria-live="polite"><h1 id="nh"></h1><p id="np"></p></section>
 <div class="top"><button id="pv" aria-label="Day before">‹</button><h2 id="dt"></h2><button id="nx" aria-label="Day after">›</button></div>
@@ -71,9 +71,15 @@ function draw(){const n=new Date(),t=ds(n),mm=n.getHours()*60+n.getMinutes(),ear
 $('pv').onclick=()=>{day=add(day,-1);draw()};$('nx').onclick=()=>{day=add(day,1);draw()};
 $('ask').onclick=()=>open('https://wa.me/?text='+encodeURIComponent('Can we change '+full(day)+'? I need you home at '),'_blank','noopener');
 const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-async function load(){let k=(location.hash.match(/^#k=([\w-]{43})$/)||[])[1];try{if(k)localStorage.setItem(K,k);else k=localStorage.getItem(K)}catch(e){}
- if(!k){$('lt').textContent='Open this with the private link Shiven sent you. After that, this address works on your phone by itself.';return}
- try{const r=await fetch('data.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();let x;try{const key=await crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,['decrypt']);x=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(j.iv)},key,b64(j.d))}catch(e){$('lt').textContent='This link does not open the calendar any more. Ask Shiven for the new one.';$('lock').hidden=false;$('app').hidden=true;return}
+const ask=t=>{$('lt').textContent=t;$('lock').hidden=$('wf').hidden=false;$('app').hidden=true};
+$('wf').onsubmit=async e=>{e.preventDefault();const w=$('wi').value.toLowerCase().replace(/[^a-z0-9]/g,'');if(!w)return;$('wb').disabled=true;$('wb').textContent='Opening…';
+ try{let j;try{const r=await fetch('data.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;j=await r.json()}catch(e){ask('No connection. Try again in a moment.');return}
+  try{const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(w),'PBKDF2',false,['deriveKey']),q=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(j.w.s),iterations:1500000},m,{name:'AES-GCM',length:256},false,['decrypt']),r=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(j.w.iv)},q,b64(j.w.d)));
+   const k=btoa(String.fromCharCode(...r)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');mem=k;try{localStorage.setItem(K,k)}catch(e){}$('wi').value='';await load()}catch(e){ask('Those words did not match. Check the spelling and try again.')}}
+ finally{$('wb').disabled=false;$('wb').textContent='Open calendar'}};let mem;
+async function load(){let k=(location.hash.match(/^#k=([\w-]{43})$/)||[])[1];try{if(k)localStorage.setItem(K,k);else k=localStorage.getItem(K)}catch(e){}k=k||mem;
+ if(!k){ask('Type the three words once. This phone will remember them.');return}
+ try{const r=await fetch('data.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();let x;try{const key=await crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,['decrypt']);x=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(j.iv)},key,b64(j.d))}catch(e){try{localStorage.removeItem(K)}catch(e){}history.replaceState(null,'',location.pathname);ask('That did not open it. Type the three words.');return}
   D=JSON.parse(new TextDecoder().decode(x));if(!day){const t=ds(new Date());day=t<D.from?D.from:t>D.to?D.to:t}$('lock').hidden=true;$('app').hidden=false;draw()}catch(e){if(!D)$('lt').textContent='No connection. Try again in a moment.'}}
 load();setInterval(()=>D&&draw(),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});addEventListener('hashchange',load);
 </script>
